@@ -226,9 +226,9 @@ test("desktop top row pins a compact New project button after New thread", () =>
   );
 });
 
-test("plugin version is 0.5.48", () => {
+test("plugin version is 0.5.49", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.5.48");
+  assert.equal(pkg.version, "0.5.49");
 });
 
 function nestedHasSnippets(source: string): string[] {
@@ -272,7 +272,7 @@ test("icon-only Проект uses a flat :has() for Back/Forward in the top row"
   );
 });
 
-test("desktop right panel tab row aligns with the page header card", () => {
+test("desktop right panel tab row aligns with the page header strip", () => {
   const desktopBlocks = [...base.matchAll(/@media \(min-width: 768px\) \{[\s\S]*?\n\}/g)]
     .map((m) => m[0])
     .join("\n");
@@ -287,11 +287,11 @@ test("desktop right panel tab row aligns with the page header card", () => {
   );
   assert.match(
     desktopBlocks,
-    /#thread-detail-secondary-panel > aside > div > div:first-child\s*\{[^}]*margin: var\(--pk-gap-card\) 0 0/,
+    /#thread-detail-secondary-panel > aside > div > div:first-child\s*\{[^}]*margin: 0;/,
   );
   assert.match(
     desktopBlocks,
-    /#thread-detail-secondary-panel > aside > div > div:first-child\s*\{[^}]*height: calc\(var\(--bb-app-chrome-row-height, 48px\) - var\(--pk-gap-card\)\)/,
+    /#thread-detail-secondary-panel > aside > div > div:first-child\s*\{[^}]*height: var\(--bb-app-chrome-row-height, 48px\);/,
   );
   assert.match(
     desktopBlocks,
@@ -401,7 +401,7 @@ test("usage card escapes the footer clip on BB 0.47+ markup (sidebar-footer-body
 });
 
 
-test("macOS app (BB 0.47): panel reaches the window top, header stays the theme card", () => {
+test("macOS app (BB 0.47): panel reaches the window top, header is a plain strip", () => {
   assert.match(
     css,
     /\[data-framed\]:not\(\[data-framed="false"\]\) \[data-sidebar="inset"\] \{\s*margin-top: calc\(-1 \* var\(--bb-window-title-bar-height, 0px\)\);/,
@@ -461,4 +461,11 @@ test("phone recents keep the collapse chevron inside the card; footer buttons ar
   assert.match(css, /section\[data-root-compose-mobile-recents\] ul:has\(button\[aria-expanded\]\) \{\s*padding-left: 20px;/);
   assert.match(css, /ul:has\(button\[aria-expanded\]\) > li \{\s*margin-left: -16px;\s*border-left: 16px solid transparent;/);
   assert.match(css, /\[data-sidebar="footer"\] > ul\[data-sidebar="menu"\] \[data-sidebar="menu-button"\] \{\s*width: 32px;\s*min-width: 32px;\s*height: 32px;/);
+});
+
+test("page header is a plain strip of the panel: no card around the content row", () => {
+  const block = base.slice(base.indexOf("/* ── Page header"), base.indexOf("/* ── Recents on the phone"));
+  assert.match(block, /\[data-sidebar="inset"\] \[data-testid="app-page-header-content-row"\] \{\s*margin: 0;\s*padding-inline: 16px 12px;\s*\}/);
+  assert.match(block, /:has\(> \[data-testid="app-page-header-content-row"\]\) \{[^}]*border-bottom-color: var\(--pk-hairline\);[^}]*background-color: transparent;/);
+  assert.doesNotMatch(block, /--pk-radius-header|--pk-card-drop|background-color: var\(--pk-card\)/);
 });
