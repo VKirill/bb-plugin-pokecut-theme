@@ -226,9 +226,9 @@ test("desktop top row pins a compact New project button after New thread", () =>
   );
 });
 
-test("plugin version is 0.5.49", () => {
+test("plugin version is 0.5.50", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.5.49");
+  assert.equal(pkg.version, "0.5.50");
 });
 
 function nestedHasSnippets(source: string): string[] {
@@ -468,4 +468,9 @@ test("page header is a plain strip of the panel: no card around the content row"
   assert.match(block, /\[data-sidebar="inset"\] \[data-testid="app-page-header-content-row"\] \{\s*margin: 0;\s*padding-inline: 16px 12px;\s*\}/);
   assert.match(block, /:has\(> \[data-testid="app-page-header-content-row"\]\) \{[^}]*border-bottom-color: var\(--pk-hairline\);[^}]*background-color: transparent;/);
   assert.doesNotMatch(block, /--pk-radius-header|--pk-card-drop|background-color: var\(--pk-card\)/);
+});
+
+test("macOS app: the corner right-panel toggle stays inside the panel, level with the header row", () => {
+  assert.match(css, /\[data-framed\]:not\(\[data-framed="false"\]\) \[class\*="right-\[calc\(var\(--bb-title-bar-trailing-edge-gap\)_-_var\(--bb-window-frame-lip\)\)\]"\] \{\s*right: 12px;/);
+  assert.match(css, /\[data-testid="app-page-header-content-row"\] \{\s*box-sizing: border-box;\s*height: var\(--bb-window-title-bar-height, 46px\);\s*margin: 0;/);
 });
