@@ -1038,8 +1038,8 @@ section[data-root-compose-mobile-recents] li:active {
   color: var(--primary);
 }
 
-/* Favorite: the sparkle replaces the star. */
-:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) button[aria-pressed]:not([role]) {
+/* Favorite: the sparkle replaces the star (scoped to the model listbox so provider tabs with aria-pressed keep their plain logos). */
+:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) [role="listbox"] button[aria-pressed]:not([role]) {
   display: inline-grid;
   place-items: center;
   width: 24px;
@@ -1048,11 +1048,11 @@ section[data-root-compose-mobile-recents] li:active {
   border-radius: 7px;
 }
 
-:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) button[aria-pressed]:not([role]) > svg {
+:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) [role="listbox"] button[aria-pressed]:not([role]) > svg {
   display: none;
 }
 
-:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) button[aria-pressed]:not([role])::before {
+:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) [role="listbox"] button[aria-pressed]:not([role])::before {
   content: "";
   width: 15px;
   height: 15px;
@@ -1063,12 +1063,12 @@ section[data-root-compose-mobile-recents] li:active {
   transition: opacity 150ms ease, transform 150ms var(--pk-ease-out, ease);
 }
 
-:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) button[aria-pressed]:not([role]):hover::before {
+:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) [role="listbox"] button[aria-pressed]:not([role]):hover::before {
   opacity: 1;
   transform: scale(1.1);
 }
 
-:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) button[aria-pressed="true"]:not([role])::before {
+:is([data-radix-popper-content-wrapper] > [role="dialog"], [data-persistent-drawer-content][role="dialog"]):has([data-provider-logo]):has([role="listbox"]) [role="listbox"] button[aria-pressed="true"]:not([role])::before {
   background: var(--pk-accent-gradient);
   -webkit-mask-image: var(--pk-icon-sparkle-filled);
   mask-image: var(--pk-icon-sparkle-filled);
