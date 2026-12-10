@@ -226,9 +226,9 @@ test("desktop top row pins a compact New project button after New thread", () =>
   );
 });
 
-test("plugin version is 0.5.54", () => {
+test("plugin version is 0.5.55", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.5.54");
+  assert.equal(pkg.version, "0.5.55");
 });
 
 function nestedHasSnippets(source: string): string[] {
@@ -485,7 +485,8 @@ test("messageTimes styles and toggles BB's native message action metadata timest
   assert.match(css, /:root\[data-pk-off~="times"\] \[data-message-action-metadata\]:has\(time\) \{\s*display: none !important;/);
 });
 
-test("autoLists styles bullet dots and numbered markers in the composer and user bubbles", () => {
+test("autoLists styles bullet dots and numbered markers with visible foreground caret", () => {
+  assert.match(css, /:root:not\(\[data-pk-off~="lists"\]\) \[data-app-composer\] \.ProseMirror\[contenteditable\] \.pk-list-bullet \{[^}]*caret-color: var\(--foreground\);/);
   assert.match(css, /:root:not\(\[data-pk-off~="lists"\]\) \[data-app-composer\] \.ProseMirror\[contenteditable\] \.pk-list-bullet::before/);
   assert.match(css, /:root:not\(\[data-pk-off~="lists"\]\) \[data-app-composer\] \.ProseMirror\[contenteditable\] \.pk-list-number/);
 });

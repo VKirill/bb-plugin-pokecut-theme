@@ -2612,28 +2612,31 @@ ul)>li+li:before {
 }
 
 /* ── Auto-lists in composer & user bubbles (autoLists) ────────────────────────
-   BB's native richText decorations wrap leading `- ` / `* ` as .pk-list-bullet
-   and `1. ` / `2. ` as .pk-list-number without mutating the Markdown draft. */
+   BB's native richText decorations wrap leading `-` / `*` as .pk-list-bullet
+   and `1.` / `1.1.` as .pk-list-number without mutating the Markdown draft.
+   The trailing space stays undecorated normal text so the composer caret
+   always stays visible in var(--foreground) right where the user types. */
 :root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-list-bullet) {
-  padding-left: 1.35em;
-  text-indent: -1.15em;
+  padding-left: 1.25em;
+  text-indent: -1.1em;
 }
 :root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-list-number) {
-  padding-left: 1.65em;
-  text-indent: -1.65em;
+  padding-left: 1.55em;
+  text-indent: -1.55em;
 }
 :root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] .pk-list-bullet {
   position: relative;
   display: inline-block;
-  width: 1.15em;
+  width: 0.78em;
   color: transparent;
+  caret-color: var(--foreground);
   text-indent: 0;
   user-select: text;
 }
 :root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] .pk-list-bullet::before {
   content: "";
   position: absolute;
-  left: 0.28em;
+  left: 0.2em;
   top: 50%;
   width: 5px;
   height: 5px;
@@ -2644,11 +2647,12 @@ ul)>li+li:before {
 }
 :root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] .pk-list-number {
   display: inline-block;
-  min-width: 1.65em;
+  min-width: 1.25em;
   text-indent: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--primary);
+  caret-color: var(--foreground);
 }
 :root:not([data-pk-off~="lists"]) [data-timeline-row-id*=":user"] [data-markdown-preview] :is(ul, ol) {
   padding-left: 1.35em;
