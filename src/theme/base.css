@@ -617,10 +617,15 @@ body {
     padding-bottom: 0;
   }
 
+  /* The panel card (::before) starts at top: 4px with a 1px top border, so the
+     visible header interior starts 5px below the inset's top edge. Offset the
+     content row by that 5px so icons and titles sit vertically centred between
+     the panel's top border and the header hairline (and level with the
+     right-panel corner toggle). */
   [data-framed]:not([data-framed="false"]) [data-sidebar="inset"] [data-testid="app-page-header-content-row"] {
     box-sizing: border-box;
-    height: var(--bb-window-title-bar-height, 46px);
-    margin: 0;
+    height: calc(var(--bb-window-title-bar-height, 46px) - 5px);
+    margin: 5px 0 0;
   }
 
   /* BB pins the right-panel toggle (and its twin on the home screen) to the
