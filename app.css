@@ -117,3 +117,109 @@
 .pk-attn-readall:disabled { opacity: 0.5; cursor: default; }
 .pk-attn-readall:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 @media (max-width: 767px) and (pointer: coarse) { .pk-attn-readall { height: 32px; font-size: 14px; } }
+
+/* Changed-files summary card under the latest assistant response (changed-files.tsx). */
+.pk-turn {
+  margin-top: 10px;
+  padding: 4px;
+  border: 1px solid var(--pk-hairline, var(--border));
+  border-radius: 12px;
+  background-color: var(--pk-card, var(--card));
+  box-shadow: var(--pk-card-drop, var(--shadow-sm));
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.pk-turn-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding-inline: 8px;
+  font-weight: 500;
+}
+.pk-turn-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pk-turn-files[data-open] {
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pk-turn-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  color: var(--foreground);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+.pk-turn-file:hover,
+.pk-turn-file:focus-visible {
+  background-color: var(--state-hover);
+  transition-duration: 0ms;
+}
+.pk-turn-path {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.pk-turn-name,
+.pk-turn-dir {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pk-turn-name {
+  flex: 0 1 auto;
+  font-weight: 500;
+}
+.pk-turn-dir {
+  flex: 1 1 0;
+  color: var(--subtle-foreground);
+  font-size: 12px;
+}
+.pk-turn-stat {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.pk-turn-added {
+  color: var(--diff-added);
+  background-color: color-mix(in oklab, var(--diff-added) 12%, transparent);
+}
+.pk-turn-removed {
+  color: var(--diff-removed);
+  background-color: color-mix(in oklab, var(--diff-removed) 12%, transparent);
+}
+.pk-turn-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+.pk-turn-more:hover {
+  color: var(--foreground);
+  background-color: var(--state-hover);
+}
+.pk-turn-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}

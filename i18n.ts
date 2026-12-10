@@ -73,6 +73,14 @@ const en = {
   shimmerHint: "Brighter, faster shimmer on “Thinking…” and “Running”.",
   unreadMarker: "Unread marker",
   unreadMarkerHint: "NEW after the first unread row's label instead of a separator line.",
+  autoLists: "Auto-lists while typing",
+  autoListsHint: "Turns “- ” into bullet dots and auto-continues “1. 2. 3.” and bullet lists on new lines.",
+  turnChanges: "Changed files card",
+  turnChangesHint: "Shows files edited in the latest reply with line counts; click a row to open it.",
+  turnFilesOne: "1 file changed",
+  turnFilesMany: "{n} files changed",
+  turnFilesMore: "Show {n} more",
+  turnFilesLess: "Show less",
 };
 
 export type I18nKey = keyof typeof en;
@@ -149,6 +157,14 @@ const ru: Record<I18nKey, string> = {
   shimmerHint: "Яркое быстрое мерцание у «Думаю…» и «Выполняется».",
   unreadMarker: "Метка непрочитанного",
   unreadMarkerHint: "NEW после подписи первой непрочитанной строки вместо разделительной линии.",
+  autoLists: "Автосписки при вводе",
+  autoListsHint: "Превращает «- » в точки и сам продолжает списки «1. 2. 3.» и «- » с новой строки.",
+  turnChanges: "Список изменённых файлов",
+  turnChangesHint: "Показывает под последним ответом изменённые файлы со счётчиком строк; клик открывает файл.",
+  turnFilesOne: "Изменён 1 файл",
+  turnFilesMany: "Изменено файлов: {n}",
+  turnFilesMore: "Показать ещё {n}",
+  turnFilesLess: "Свернуть",
 };
 
 export type Locale = "en" | "ru";

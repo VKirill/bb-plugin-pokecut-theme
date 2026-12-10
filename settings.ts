@@ -24,6 +24,8 @@ export const TOGGLES = {
   minimizeWhileRunning: "minimize",
   treeLines: "tree",
   messageTimes: "times",
+  autoLists: "lists",
+  turnChanges: "turn",
 } as const;
 
 export type Loader = (typeof LOADERS)[number];

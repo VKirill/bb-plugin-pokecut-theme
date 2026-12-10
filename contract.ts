@@ -33,6 +33,14 @@ export const rpcContract = defineRpcContract({
     input: z.object({ threadId: z.string().min(1).max(200) }).strict(),
     output: z.object({ environmentId: z.string(), hostId: z.string(), path: z.string() }).strict().nullable(),
   },
+  turnChanges: {
+    input: z.object({ threadId: z.string().min(1).max(200) }).strict(),
+    output: z.object({
+      environmentId: z.string().nullable(),
+      turnId: z.string().nullable(),
+      files: z.array(z.object({ path: z.string(), added: z.number(), removed: z.number() })),
+    }),
+  },
 });
 
 export { PREFS_CHANGED } from "./events";

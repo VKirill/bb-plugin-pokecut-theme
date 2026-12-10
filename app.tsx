@@ -22,6 +22,14 @@ import { mountTimelineMarks } from "./timeline-marks";
 import { mountDiffPaths } from "./diff-paths";
 import { mountFilePreviewLinks } from "./file-preview-links";
 import { mountTypeaheadTapGuard } from "./typeahead-tap-guard";
+import { mountPhaseSync } from "./phase-sync";
+import { mountModelPopoverFocus } from "./model-popover";
+import {
+  findBulletMarkerRanges,
+  findOrderedMarkerRanges,
+  mountComposerLists,
+} from "./composer-lists";
+import { ChangedFiles } from "./changed-files";
 import { ThemeModeIcon, ThemeModeSwitch } from "./theme-mode";
 import { mountDocumentLocale, t } from "./i18n";
 import { AttentionCounter, AttentionIcon, AttentionTray, PinnedAttentionBell } from "./attention-tray";
@@ -53,8 +61,14 @@ function PokecutChatLayer() {
 
   useEffect(() => (active ? mountDocumentLocale() : undefined), [active]);
 
-  const meter = active && !off.includes("prompt");
-  useEffect(() => (meter ? mountContextMeter() : undefined), [meter]);
+  useEffect(() => (active ? mountPhaseSync() : undefined), [active]);
+
+  const prompt = active && !off.includes("prompt");
+  useEffect(() => (prompt ? mountContextMeter() : undefined), [prompt]);
+  useEffect(() => (prompt ? mountModelPopoverFocus() : undefined), [prompt]);
+
+  const lists = active && !off.includes("lists");
+  useEffect(() => (lists ? mountComposerLists() : undefined), [lists]);
 
   const rows = active && !off.includes("rows");
   useEffect(() => (rows ? mountTimelineMarks() : undefined), [rows]);
@@ -124,6 +138,22 @@ function RecentsDefaultCollapse() {
 export default definePluginApp((app) => {
   app.slots.experimental_threadHeaderRow({ id: "file-preview-links", component: FilePreviewLinks });
   app.slots.experimental_appOverlay({ id: "pokecut-chat-layer", component: PokecutChatLayer });
+  // Native composer richText decorations for automatic bullet & numbered lists.
+  app.composer.customize({
+    id: "pokecut-lists",
+    richText: {
+      effects: [
+        { id: "pk-list-bullet", className: "pk-list-bullet", match: findBulletMarkerRanges },
+        { id: "pk-list-number", className: "pk-list-number", match: findOrderedMarkerRanges },
+      ],
+    },
+  });
+  // Changed-files summary card under the latest turn's last assistant response.
+  app.composer.customize({
+    id: "pokecut-turn-files",
+    scopes: ["thread"],
+    banners: [{ id: "changed-files", chrome: "bare", component: ChangedFiles }],
+  });
   // The heading is rendered inside the section so it follows the live language.
   app.slots.settingsSection({ id: "chat", component: PokecutSettings });
   app.experimental_icons.register({ name: "pokecut-theme/SunMoon", component: ThemeModeIcon });

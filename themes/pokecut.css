@@ -1869,6 +1869,7 @@ ul) {
   border: 0;
   margin: 0;
   padding: 0;
+  text-indent: 0;
   list-style: none;
   display: inline;
 }
@@ -2608,6 +2609,57 @@ ul)>li+li:before {
     transform: translate3d(var(--x, 0), var(--y, 0), 0);
     transition: opacity 120ms ease;
   }
+}
+
+/* ── Auto-lists in composer & user bubbles (autoLists) ────────────────────────
+   BB's native richText decorations wrap leading `- ` / `* ` as .pk-list-bullet
+   and `1. ` / `2. ` as .pk-list-number without mutating the Markdown draft. */
+:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-list-bullet) {
+  padding-left: 1.35em;
+  text-indent: -1.15em;
+}
+:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-list-number) {
+  padding-left: 1.65em;
+  text-indent: -1.65em;
+}
+:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] .pk-list-bullet {
+  position: relative;
+  display: inline-block;
+  width: 1.15em;
+  color: transparent;
+  text-indent: 0;
+  user-select: text;
+}
+:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] .pk-list-bullet::before {
+  content: "";
+  position: absolute;
+  left: 0.28em;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] .pk-list-number {
+  display: inline-block;
+  min-width: 1.65em;
+  text-indent: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+:root:not([data-pk-off~="lists"]) [data-timeline-row-id*=":user"] [data-markdown-preview] :is(ul, ol) {
+  padding-left: 1.35em;
+  margin-block: 4px;
+}
+:root:not([data-pk-off~="lists"]) [data-timeline-row-id*=":user"] [data-markdown-preview] :is(ul, ol) > li + li {
+  margin-top: 2px;
+}
+:root:not([data-pk-off~="lists"]) [data-timeline-row-id*=":user"] [data-markdown-preview] :is(ul, ol) > li::marker {
+  color: var(--primary);
+  font-weight: 600;
 }
 
 @media (min-width: 641px) {
