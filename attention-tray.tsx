@@ -3,7 +3,12 @@
 // the user (a question, a failure, finished unread work). A row opens its thread.
 import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
-import { experimental_useSidebarThreadActions, experimental_useSidebarThreads, useBbNavigate } from "@get-bb/plugin-sdk/app";
+import {
+  experimental_usePluginId,
+  experimental_useSidebarThreads,
+  useBbNavigate,
+  useSdk,
+} from "@get-bb/plugin-sdk/app";
 import {
   attentionThreads,
   getAttentionCount,
@@ -44,7 +49,7 @@ function closeMobileDrawer(): void {
 export function AttentionTray({ dismiss }: { dismiss(): void }) {
   const { threads, projects } = experimental_useSidebarThreads();
   const navigate = useBbNavigate();
-  const actions = experimental_useSidebarThreadActions();
+  const sdk = useSdk();
   const [marking, setMarking] = useState(false);
   const items = attentionThreads(threads);
   // Every unread thread, sub-threads included, so their dots clear in the tree too.
@@ -53,7 +58,7 @@ export function AttentionTray({ dismiss }: { dismiss(): void }) {
   const readAll = async () => {
     setMarking(true);
     try {
-      await Promise.allSettled(unread.map((thread) => actions.setRead(thread.id, true)));
+      await Promise.allSettled(unread.map((thread) => sdk.threads.markRead({ threadId: thread.id })));
     } finally {
       setMarking(false);
     }
@@ -120,11 +125,14 @@ const SLOT_CLASS = "pk-attn-slot";
 // same disclosure; app.css hides BB's copy of the item while ours is there.
 export function PinnedAttentionBell({ toggle }: { toggle(): void }) {
   const active = useThemeActive();
+  const pluginId = experimental_usePluginId();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!active) return;
     const own = document.createElement("li");
     own.className = SLOT_CLASS;
+    own.setAttribute("data-bb-plugin-root", "");
+    own.setAttribute("data-bb-plugin", pluginId);
     const attach = () => {
       if (own.isConnected) return;
       const strip = document.querySelector('[data-sidebar="footer"] > ul[data-sidebar="menu"]');
@@ -140,7 +148,7 @@ export function PinnedAttentionBell({ toggle }: { toggle(): void }) {
       own.remove();
       setSlot(null);
     };
-  }, [active]);
+  }, [active, pluginId]);
   if (!slot) return null;
   return createPortal(
     <button type="button" data-sidebar="menu-button" className="pk-attn-footer-btn" aria-label={t("attention")} title={t("attention")} onClick={toggle}>

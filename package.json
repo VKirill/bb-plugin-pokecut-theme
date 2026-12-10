@@ -1,11 +1,11 @@
 {
   "name": "bb-plugin-pokecut-theme",
-  "version": "0.5.52",
+  "version": "0.5.53",
   "type": "module",
   "description": "Pokecut theme for BB: gray shell, raised rounded content panel, white cards, pink-violet accent, plus a restyled chat (composer, messages, work rows, loaders, approval cards). Light and dark.",
   "engines": {
-    "bb": ">=0.44",
-    "bbPluginSdk": ">=0.5.0"
+    "bb": ">=0.51",
+    "bbPluginSdk": ">=0.6.0"
   },
   "bb": {
     "name": "Pokecut Theme",
@@ -31,6 +31,16 @@
     "bb-plugin",
     "bb-theme"
   ],
+  "bbMarketplace": {
+    "category": "themes-and-appearance",
+    "screenshots": [
+      "./assets/screenshots/after-light.jpg",
+      "./assets/screenshots/after-dark.jpg",
+      "./assets/screenshots/compare-light.jpg",
+      "./assets/screenshots/compare-dark.jpg",
+      "./assets/screenshots/compare-phone.jpg"
+    ]
+  },
   "scripts": {
     "build:theme": "node scripts/build-theme.mjs",
     "typecheck": "tsc --noEmit",
@@ -50,7 +60,7 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
-    "@get-bb/plugin-sdk": "0.5.29",
+    "@get-bb/plugin-sdk": "0.6.216",
     "zod": "^4.3.6"
   }
 }

@@ -22,7 +22,7 @@ export const messageTimeSchema = z.object({
 export type MessageTime = z.infer<typeof messageTimeSchema>;
 
 export const rpcContract = defineRpcContract({
-  getPrefs: { input: z.object({}), output: prefsSchema },
+  getPrefs: { input: z.object({}), output: prefsSchema, tags: () => ["prefs"] },
   setPrefs: { input: prefsSchema.partial(), output: prefsSchema },
   resetPrefs: { input: z.object({}), output: prefsSchema },
   messageTimes: {

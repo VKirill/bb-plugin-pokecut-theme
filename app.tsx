@@ -1,10 +1,17 @@
 // bb-plugin-pokecut-theme — app side of the chat layer. The styling itself is in
 // the theme CSS (themes/pokecut.css), switched per feature by attributes on <html>
 // that mirror the stored preferences. The overlay renders nothing; the settings
-// section is the bilingual editor for those preferences.
+// section is lazy-loaded and renders the bilingual editor for those preferences.
 import "./app.css";
 import { useEffect } from "react";
-import { definePluginApp, experimental_useSidebarThreads, useBbContext, useBbNavigate } from "@get-bb/plugin-sdk/app";
+import {
+  definePluginApp,
+  experimental_lazy,
+  experimental_useEnvironment,
+  experimental_useSidebarThreads,
+  useBbNavigate,
+  type ExperimentalThreadHeaderRowProps,
+} from "@get-bb/plugin-sdk/app";
 import { usePrefs } from "./prefs";
 import { useThemeActive } from "./theme-active";
 import { rootAttributes } from "./settings";
@@ -12,11 +19,9 @@ import { registerCoinsWorklet } from "./coins-worklet";
 import { mountSpatialTooltips } from "./spatial-tooltip";
 import { mountContextMeter } from "./context-meter";
 import { mountTimelineMarks } from "./timeline-marks";
-import { mountMessageTimes } from "./message-times";
 import { mountDiffPaths } from "./diff-paths";
 import { mountFilePreviewLinks } from "./file-preview-links";
 import { mountTypeaheadTapGuard } from "./typeahead-tap-guard";
-import { PokecutSettings } from "./settings-section";
 import { ThemeModeIcon, ThemeModeSwitch } from "./theme-mode";
 import { mountDocumentLocale, t } from "./i18n";
 import { AttentionCounter, AttentionIcon, AttentionTray, PinnedAttentionBell } from "./attention-tray";
@@ -24,9 +29,12 @@ import { applyDefaultCollapse } from "./recents-collapse";
 
 const ROOT_ATTRIBUTES = ["data-pk-loader", "data-pk-chips", "data-pk-off"];
 
+const PokecutSettings = experimental_lazy(() =>
+  import("./settings-section").then((module) => ({ default: module.PokecutSettings })),
+);
+
 function PokecutChatLayer() {
-  const { prefs, rpc } = usePrefs();
-  const { threadId } = useBbContext();
+  const { prefs } = usePrefs();
   // Everything below touches BB's DOM, so it runs only while the Pokecut theme is
   // selected; with any other theme the plugin leaves the interface alone.
   const active = useThemeActive();
@@ -51,20 +59,9 @@ function PokecutChatLayer() {
   const rows = active && !off.includes("rows");
   useEffect(() => (rows ? mountTimelineMarks() : undefined), [rows]);
 
-  const times = active && !off.includes("times") && !!threadId;
-  useEffect(
-    () =>
-      times && threadId
-        ? mountMessageTimes(threadId, async (threadIds, includeHistory) =>
-            (await rpc.call("messageTimes", { threadIds, includeHistory })).messages)
-        : undefined,
-    [times, threadId, rpc],
-  );
-
   useEffect(() => (active ? mountDiffPaths() : undefined), [active]);
 
   useEffect(() => (active ? mountTypeaheadTapGuard() : undefined), [active]);
-
 
   const tooltips = active && !off.includes("actions");
   useEffect(() => (tooltips ? mountSpatialTooltips() : undefined), [tooltips]);
@@ -86,24 +83,32 @@ function PokecutChatLayer() {
   return null;
 }
 
-// BB accepts file-preview intents only from components rendered inside the thread
-// view, so this lives in a (render-nothing) thread header slot, not the overlay.
-function FilePreviewLinks() {
-  const { rpc } = usePrefs();
-  const { threadId } = useBbContext();
-  const active = useThemeActive();
+// Mounts inside each visible thread pane (split panes included) so BB accepts
+// experimental_openFilePreview intents and resolves the environment from BB's
+// shared cache without an extra server RPC round-trip.
+function ThreadFilePreviewLinks({ threadId, environmentId }: { threadId: string; environmentId: string }) {
+  const envState = experimental_useEnvironment(environmentId);
   const navigate = useBbNavigate();
-  useEffect(
-    () =>
-      active && threadId
-        ? mountFilePreviewLinks(
-            () => rpc.call("threadRoot", { threadId }),
-            (target) => navigate.experimental_openFilePreview({ target, location: null }),
-          )
-        : undefined,
-    [active, threadId, rpc, navigate],
-  );
+  const hostId = envState.status === "ready" ? envState.environment.hostId : null;
+  const path = envState.status === "ready" ? envState.environment.path : null;
+
+  useEffect(() => {
+    if (!hostId || !path) return;
+    const root = { environmentId, hostId, path };
+    return mountFilePreviewLinks(
+      () => Promise.resolve(root),
+      (target) => navigate.experimental_openFilePreview({ target, location: null }),
+      threadId,
+    );
+  }, [threadId, environmentId, hostId, path, navigate]);
+
   return null;
+}
+
+function FilePreviewLinks({ threadId, environment }: ExperimentalThreadHeaderRowProps) {
+  const active = useThemeActive();
+  if (!active || !environment) return null;
+  return <ThreadFilePreviewLinks threadId={threadId} environmentId={environment.id} />;
 }
 
 // Phone Recents: threads with sub-threads start collapsed (see recents-collapse.ts).
@@ -117,7 +122,7 @@ function RecentsDefaultCollapse() {
 }
 
 export default definePluginApp((app) => {
-  app.slots.experimental_threadHeaderAction({ id: "file-preview-links", title: "Pokecut file links", component: FilePreviewLinks });
+  app.slots.experimental_threadHeaderRow({ id: "file-preview-links", component: FilePreviewLinks });
   app.slots.experimental_appOverlay({ id: "pokecut-chat-layer", component: PokecutChatLayer });
   // The heading is rendered inside the section so it follows the live language.
   app.slots.settingsSection({ id: "chat", component: PokecutSettings });

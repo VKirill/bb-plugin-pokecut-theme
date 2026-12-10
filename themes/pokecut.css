@@ -2499,9 +2499,21 @@ ul)>li+li:before {
   margin-left: 6px;
 }
 
-/* ── Message times (message-times.ts) ───────────────────────────────────────
-   A quiet relative time leading a message's action strip, faded in on hover or
-   focus; tabular digits so the strip does not jitter as minutes tick. */
+/* ── Message times ──────────────────────────────────────────────────────────
+   BB 0.51+ renders native inline message timestamps inside
+   [data-message-action-metadata] (hover/focus reveal, exact local date tooltip).
+   Style them with tabular digits and hide them when "Message times" is off;
+   keep [data-pk-time] rules for older BB builds. */
+:root:not([data-pk-off~="times"]) [data-message-action-metadata] time {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--subtle-foreground);
+}
+
+:root[data-pk-off~="times"] [data-message-action-metadata]:has(time) {
+  display: none !important;
+}
+
 :root:not([data-pk-off~="times"]) [data-pk-time]::before {
   content: attr(data-pk-time);
   flex: 0 0 auto;

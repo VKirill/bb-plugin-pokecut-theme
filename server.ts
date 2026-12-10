@@ -14,6 +14,7 @@ export default async function plugin(bb: BbPluginApi) {
   const read = async (): Promise<Prefs> => normalizePrefs(await bb.storage.kv.get<Record<string, unknown>>(PREFS_KEY));
   const write = async (prefs: Prefs) => {
     await bb.storage.kv.set(PREFS_KEY, prefs);
+    bb.rpc.experimental_invalidate(["prefs"]);
     bb.realtime.publish(PREFS_CHANGED, { global: true });
     return prefs;
   };
@@ -37,7 +38,7 @@ export default async function plugin(bb: BbPluginApi) {
           });
           collectMessageTimes(timeline.rows as TimelineNode[], messages);
           const older = timeline.timelinePage.olderCursor;
-          if (!timeline.timelinePage.hasOlderRows || !older) break;
+          if (!older) break;
           beforeAnchorSeq = String(older.anchorSeq);
           beforeAnchorId = older.anchorId;
         }

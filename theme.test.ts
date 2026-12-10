@@ -226,9 +226,9 @@ test("desktop top row pins a compact New project button after New thread", () =>
   );
 });
 
-test("plugin version is 0.5.52", () => {
+test("plugin version is 0.5.53", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.5.52");
+  assert.equal(pkg.version, "0.5.53");
 });
 
 function nestedHasSnippets(source: string): string[] {
@@ -478,4 +478,9 @@ test("macOS app: header content row centres inside the panel top strip, level wi
 test("model picker favorite sparkle stays scoped to the model listbox (not provider tabs with aria-pressed)", () => {
   assert.match(css, /:has\(\[role="listbox"\]\) \[role="listbox"\] button\[aria-pressed\]:not\(\[role\]\)::before/);
   assert.doesNotMatch(css, /:has\(\[role="listbox"\]\) button\[aria-pressed/);
+});
+
+test("messageTimes styles and toggles BB's native message action metadata timestamps", () => {
+  assert.match(css, /:root:not\(\[data-pk-off~="times"\]\) \[data-message-action-metadata\] time/);
+  assert.match(css, /:root\[data-pk-off~="times"\] \[data-message-action-metadata\]:has\(time\) \{\s*display: none !important;/);
 });

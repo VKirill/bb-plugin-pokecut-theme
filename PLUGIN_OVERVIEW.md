@@ -19,4 +19,4 @@ The visual language follows the [Pokecut](https://pokecut.rakibulism.space) admi
 
 ## Requirements
 
-BB 0.44 or newer. No accounts or external services.
+BB 0.51 or newer. No accounts or external services.

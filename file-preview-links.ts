@@ -38,23 +38,34 @@ export function targetFor(path: string, root: ThreadRoot): FileTarget {
   return { kind: "host", hostId: root.hostId, path };
 }
 
+export function belongsToThread(segment: Element, threadId?: string): boolean {
+  if (!threadId) return true;
+  const topRow =
+    segment.closest('[data-timeline-row-list="top-level"] > [data-timeline-row-id]') ??
+    segment.closest("[data-timeline-row-id]");
+  const rowId = topRow?.getAttribute("data-timeline-row-id");
+  return !rowId || rowId.startsWith(`${threadId}:`);
+}
+
 export function mountFilePreviewLinks(
   getRoot: () => Promise<ThreadRoot | null>,
   open: (target: FileTarget) => boolean,
+  threadId?: string,
 ): () => void {
   let root: Promise<ThreadRoot | null> | null = null;
   const onClick = (event: MouseEvent) => {
     if (event.button !== 0 || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
     const segment = (event.target as Element | null)?.closest?.(FILE_SEGMENT);
-    const title = segment?.closest("[title]")?.getAttribute("title");
-    const path = title ? fullPathFromTitle(title, segment!.textContent?.trim() ?? "") : null;
+    if (!segment || !belongsToThread(segment, threadId)) return;
+    const title = segment.closest("[title]")?.getAttribute("title");
+    const path = title ? fullPathFromTitle(title, segment.textContent?.trim() ?? "") : null;
     if (!path) return;
     event.preventDefault();
     event.stopPropagation();
     (root ??= getRoot().catch(() => null)).then((resolved) => {
       if (!resolved || !open(targetFor(path, resolved))) {
         root = null;
-        segment!.dispatchEvent(new MouseEvent("click", { bubbles: true, altKey: true }));
+        segment.dispatchEvent(new MouseEvent("click", { bubbles: true, altKey: true }));
       }
     });
   };

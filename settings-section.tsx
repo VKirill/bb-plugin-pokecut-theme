@@ -18,7 +18,7 @@ export function PokecutSettings() {
   // Re-render on language change; t() reads the current locale itself.
   useSyncExternalStore(subscribeLocale, detectLocale, () => "en");
   const preference = useSyncExternalStore(subscribeLocale, storedPreference, () => "auto" as UiLocale);
-  const { prefs, setPrefs, error, rpc } = usePrefs();
+  const { prefs, error, save: savePrefs, reset: resetPrefs } = usePrefs();
   const [saveError, setSaveError] = useState(false);
   const [active, setActive] = useState(themeIsActive);
   const [, setTick] = useState(0);
@@ -35,13 +35,19 @@ export function PokecutSettings() {
   if (!prefs) return <p className="pk-settings-muted" data-bb-ru-skip="">{t("loading")}</p>;
 
   const save = async (patch: Partial<Prefs>) => {
-    const previous = prefs;
-    setPrefs({ ...prefs, ...patch });
     try {
-      setPrefs(await rpc.call("setPrefs", patch));
+      await savePrefs(patch);
       setSaveError(false);
     } catch {
-      setPrefs(previous);
+      setSaveError(true);
+    }
+  };
+
+  const reset = async () => {
+    try {
+      await resetPrefs();
+      setSaveError(false);
+    } catch {
       setSaveError(true);
     }
   };
@@ -104,7 +110,7 @@ export function PokecutSettings() {
         </fieldset>
       ))}
 
-      <button type="button" className="pk-settings-reset" onClick={() => void rpc.call("resetPrefs", {}).then(setPrefs, () => setSaveError(true))}>
+      <button type="button" className="pk-settings-reset" onClick={() => void reset()}>
         {t("reset")}
       </button>
     </div>
