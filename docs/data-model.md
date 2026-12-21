@@ -113,7 +113,6 @@ The plugin preference record has no status-like field. Updates replace its norma
 
 The server also reads BB-owned thread and environment data to construct transient RPC responses; it does not persist those records (`server.ts:28-53`).
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Architecture](architecture.md)

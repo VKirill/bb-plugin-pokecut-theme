@@ -96,7 +96,6 @@ The app overlay mounts DOM helpers only when Pokecut is active; feature toggles 
 - `messageTimes` accepts at most eight thread IDs per RPC request; the app requests one (`contract.ts:28-30`, `app.tsx:55-56`).
 - File preview handling uses experimental BB navigation APIs and depends on timeline title markup (`app.tsx:84-100`, `file-preview-links.ts:13-29`).
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Architecture](../architecture.md)

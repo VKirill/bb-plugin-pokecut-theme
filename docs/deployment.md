@@ -62,10 +62,10 @@ The `npm run build` script executes those steps in order (`package.json:34-38`).
 
 ## Install and activate
 
-1. Install from the working tree:
+1. Install on production BB from GitHub using a published tag (replace `v0.5.56` with the version you want). Use `bb plugin install path:. --yes` only in disposable local sandboxes.
 
    ```sh
-   bb plugin install path:. --yes
+   bb plugin install git:https://github.com/VKirill/bb-plugin-pokecut-theme.git@v0.5.56
    ```
 
 2. Select the theme:
@@ -101,7 +101,6 @@ Open Settings → Plugins → Pokecut Theme → Chat appearance to change chat p
 
 2. Remove the plugin through BB's plugin management if the plugin itself must be removed. The repository does not define a custom uninstall script (`package.json:34-38`).
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Pokecut Theme for BB overview](overview.md)

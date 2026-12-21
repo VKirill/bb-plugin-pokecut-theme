@@ -89,7 +89,6 @@ The context meter marks usage below 60% as low, 60% through below 85% as mid, an
 - `messageActions` controls mounting the spatial tooltip helper (`app.tsx:67-68`).
 - The theme's base chat CSS can be selected without the app attributes; the app waits for RPC preferences before writing those attributes (`app.tsx:33-41`).
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Architecture](../architecture.md)

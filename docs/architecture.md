@@ -82,7 +82,6 @@ The package manifest points BB at the app, server, and theme CSS entry points (`
 
 **Data ownership:** The plugin owns one KV preference object; BB owns timeline and environment records queried by the server (`server.ts:13-14`, `server.ts:28-52`). See [data model](data-model.md).
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Theme appearance](features/theme-appearance.md)

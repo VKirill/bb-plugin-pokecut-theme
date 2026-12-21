@@ -89,7 +89,6 @@ No critical gotcha was confirmed from the server entry points inspected (`server
 
 **Workaround:** Keep storage access behavior in mind when debugging locale or theme-mode controls.
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Architecture](architecture.md)
