@@ -1,15 +1,15 @@
 {
   "name": "bb-plugin-pokecut-theme",
-  "version": "0.5.56",
+  "version": "0.5.57",
   "type": "module",
-  "description": "Pokecut theme for BB: gray shell, raised rounded content panel, white cards, pink-violet accent, plus a restyled chat (composer, messages, work rows, loaders, approval cards). Light and dark.",
+  "description": "Light and dark Pokecut themes for BB with a restyled composer, messages, loaders, and approval cards. Chat settings include a toggle for the Open folder button.",
   "engines": {
     "bb": ">=0.51",
     "bbPluginSdk": ">=0.6.0"
   },
   "bb": {
     "name": "Pokecut Theme",
-    "description": "Pokecut theme for BB: gray shell, raised rounded content panel, white cards, pink-violet accent, plus a restyled chat (composer, messages, work rows, loaders, approval cards). Light and dark.",
+    "description": "Light and dark Pokecut themes for BB with a restyled composer, messages, loaders, and approval cards. Chat settings include a toggle for the Open folder button.",
     "branding": {
       "icon": "./assets/icon.svg"
     },

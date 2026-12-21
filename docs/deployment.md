@@ -24,7 +24,7 @@ TL;DR: Install Node dependencies, run the package build, then install the plugin
 
 - Node.js with support for `--experimental-strip-types`, used by the test command (`package.json:37`).
 - npm and the BB CLI; the build invokes `bb plugin build .` (`package.json:38`).
-- BB 0.44 or newer and plugin SDK 0.5.0 or newer (`package.json:6-9`).
+- BB 0.51 or newer and plugin SDK 0.6.0 or newer (`package.json:6-9`).
 
 ## Build and verify
 
@@ -62,10 +62,10 @@ The `npm run build` script executes those steps in order (`package.json:34-38`).
 
 ## Install and activate
 
-1. Install on production BB from GitHub using a published tag (replace `v0.5.56` with the version you want). Use `bb plugin install path:. --yes` only in disposable local sandboxes.
+1. Install on production BB from GitHub using a published tag (replace `v0.5.57` with the version you want). Use `bb plugin install path:. --yes` only in disposable local sandboxes.
 
    ```sh
-   bb plugin install git:https://github.com/VKirill/bb-plugin-pokecut-theme.git@v0.5.56
+   bb plugin install git:https://github.com/VKirill/bb-plugin-pokecut-theme.git@v0.5.57
    ```
 
 2. Select the theme:

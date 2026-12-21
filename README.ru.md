@@ -24,9 +24,11 @@
 подсказка. Эта часть перенесена из [Beautiful Chat](https://github.com/diip3sh/bb-plugin-beautiful-chat)
 (MIT) и перекрашена в токены Pokecut; Beautiful Chat держите выключенным.
 Настройки — «Настройки → Плагины → Pokecut Theme → Оформление чата», на русском
-или английском.
+или английском. В разделе «Шапка чата» можно скрыть кнопку открытия папки.
 
 ## Установка
+
+Требуется BB 0.51 или новее.
 
 ```sh
 bb plugin install https://github.com/VKirill/bb-plugin-pokecut-theme

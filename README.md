@@ -2,7 +2,9 @@
 
 Pokecut Theme is a BB plugin that provides a light and dark interface theme and optional styling enhancements for BB's chat, timeline, composer, and file views.
 
-BB 0.44 or newer. [Русский](README.ru.md).
+BB 0.51 or newer. [Русский](README.ru.md).
+
+To hide the Open folder button, open Settings → Plugins → Pokecut Theme → Chat appearance → Chat header.
 
 The visual language follows the Pokecut admin design. The chat layer and message timestamps include MIT-licensed adaptations; see [NOTICE](NOTICE) for attribution. No Pokecut source, images, or fonts are bundled; BB supplies Inter.
 

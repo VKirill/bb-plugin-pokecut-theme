@@ -11,7 +11,7 @@
 
 Pick **Pokecut** in Settings → Appearance, or run `bb theme set plugin:pokecut-theme:pokecut`. Everything visual ships in the theme stylesheet, so choosing another theme removes it at once; the plugin's small DOM helpers (message times, error marks, path splitting) also run only while Pokecut is the active theme.
 
-Settings → Plugins → Pokecut Theme → **Chat appearance** turns each chat feature on or off and picks the loader and tool-row style. The section is in English and Russian.
+Settings → Plugins → Pokecut Theme → **Chat appearance** turns each chat feature on or off and picks the loader and tool-row style. Under **Chat header**, turn off **Open folder button** to hide it. The section is in English and Russian.
 
 ## Credits
 
