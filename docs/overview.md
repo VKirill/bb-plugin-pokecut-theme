@@ -47,9 +47,7 @@ People use the Pokecut theme through BB's appearance selection. Chat appearance 
 ## Quick start
 
 ```sh
-npm install
-npm run build
-bb plugin install git:https://github.com/VKirill/bb-plugin-pokecut-theme.git@<tag>
+bb plugin install git:https://github.com/VKirill/bb-plugin-pokecut-theme.git@v0.5.56
 bb theme set plugin:pokecut-theme:pokecut
 ```
 

@@ -62,10 +62,10 @@ The `npm run build` script executes those steps in order (`package.json:34-38`).
 
 ## Install and activate
 
-1. Install on production BB from GitHub (use `bb plugin install path:. --yes` only in disposable local sandboxes):
+1. Install on production BB from GitHub using a published tag (replace `v0.5.56` with the version you want). Use `bb plugin install path:. --yes` only in disposable local sandboxes.
 
    ```sh
-   bb plugin install git:https://github.com/VKirill/bb-plugin-pokecut-theme.git@<tag>
+   bb plugin install git:https://github.com/VKirill/bb-plugin-pokecut-theme.git@v0.5.56
    ```
 
 2. Select the theme:
