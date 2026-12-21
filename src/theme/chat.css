@@ -7,7 +7,7 @@
    Each feature is switchable in the plugin settings. app.tsx mirrors them onto <html>:
      data-pk-off     space-separated features turned off
                      (prompt bubbles code actions rows shimmer caret approval selection
-                      unread banners minimize tree)
+                      unread banners minimize tree open-folder)
      data-pk-loader  drive | dots | orbit | coins | bb
      data-pk-chips   surface | outline | plain
    With no attributes (settings still loading) everything uses its default. */
@@ -32,6 +32,17 @@
 
 @keyframes pk-fade-in { from { opacity: 0; } }
 @keyframes pk-fade-up { from { opacity: 0; transform: translateY(8px); } }
+
+/* ── Chat header (open-folder): hide the shortcut and split button together ─── */
+:root[data-pk-off~="open-folder"] header [data-testid="app-page-header-content-row"] span.inline-flex:has(
+  button[aria-label^="Open folder in "],
+  button[aria-label^="Choose another app to open folder"],
+  button[aria-label^="Открыть папку в "],
+  button[aria-label^="Открыть рабочую область в "],
+  button[aria-label^="Выбрать другое приложение"]
+) {
+  display: none !important;
+}
 
 /* ── Prompt bar (promptBar): raised field, 28px controls, filled send ─────────── */
 :root:not([data-pk-off~="prompt"]) [data-app-composer] form[data-promptbox] {

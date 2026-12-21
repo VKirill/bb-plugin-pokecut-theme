@@ -226,9 +226,9 @@ test("desktop top row pins a compact New project button after New thread", () =>
   );
 });
 
-test("plugin version is 0.5.55", () => {
+test("plugin version is 0.5.56", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-  assert.equal(pkg.version, "0.5.55");
+  assert.equal(pkg.version, "0.5.56");
 });
 
 function nestedHasSnippets(source: string): string[] {

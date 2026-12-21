@@ -10,6 +10,7 @@ export const CHIP_STYLES = ["surface", "outline", "plain"] as const;
 
 /** Boolean preferences → the token the CSS looks for in `data-pk-off` when turned off. */
 export const TOGGLES = {
+  openFolderButton: "open-folder",
   promptBar: "prompt",
   userBubbles: "bubbles",
   codeChips: "code",
