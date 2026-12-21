@@ -29,7 +29,6 @@ TL;DR: The plugin places the chat restyle in the selected theme stylesheet so it
 
 **Consequences:** Selecting another theme removes the theme CSS; app-side DOM enhancements are separately gated on the Pokecut theme marker and clean up when unmounted (`theme-active.ts:6-20`, `app.tsx:27-43`). CSS source edits require regenerating `themes/pokecut.css` (`scripts/build-theme.mjs:13-27`).
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Pokecut Theme for BB overview](overview.md)

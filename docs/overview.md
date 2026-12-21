@@ -49,7 +49,7 @@ People use the Pokecut theme through BB's appearance selection. Chat appearance 
 ```sh
 npm install
 npm run build
-bb plugin install path:. --yes
+bb plugin install git:https://github.com/VKirill/bb-plugin-pokecut-theme.git@<tag>
 bb theme set plugin:pokecut-theme:pokecut
 ```
 
@@ -71,7 +71,6 @@ The build steps and prerequisites are in [deployment](deployment.md).
 - [Deployment](deployment.md) for build and install commands.
 - [Gotchas](gotchas.md) for integration constraints.
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Theme appearance](features/theme-appearance.md)

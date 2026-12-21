@@ -73,7 +73,6 @@ The server registers handlers against `rpcContract` (`server.ts:21-54`). The con
 - Auth is supplied by the BB plugin RPC runtime; handlers contain no per-method permission checks (`server.ts:21-54`).
 - The history cap is a server constant and equals 12 timeline pages (`server.ts:10`, `server.ts:33-43`).
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Architecture](architecture.md)

@@ -113,7 +113,6 @@ The chat layer and message timestamps carry upstream MIT attributions in [NOTICE
 - Animating `background-position` on clipped text forces main-thread style recalculations every frame during live runs; pending-label animations use compositor-friendly `opacity` pulsing instead (`src/theme/chat.css:305-320`, `theme.test.ts:423-426`).
 - BB 0.47 updated sidebar structures (dropping footer row wrappers for `sidebar-footer-body` and sizing `nav-rail-sidebar-body` as a right-aligned block); rules must account for both structures so cards and usage popups do not clip or under-run the rail (`src/theme/base.css:270-279`, `src/theme/base.css:303-316`, `src/theme/base.css:810-819`, `theme.test.ts:392-401`, `theme.test.ts:439-444`).
 
-<!-- lane-pilot:backlinks -->
 ## Referenced by
 
 - [Architecture](../architecture.md)
