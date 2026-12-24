@@ -58,6 +58,11 @@ test("the Open folder button is visible by default and emits open-folder when di
   assert.deepEqual(rootAttributes({ openFolderButton: false }).off, ["open-folder"]);
 });
 
+test("composerMarkdown is enabled by default and emits composer-md when disabled", () => {
+  assert.equal(DEFAULT_PREFS.composerMarkdown, true);
+  assert.deepEqual(rootAttributes({ composerMarkdown: false }).off, ["composer-md"]);
+});
+
 test("turned-off toggles become CSS tokens; unknown values fall back", () => {
   assert.deepEqual(
     rootAttributes({ loader: "orbit", toolChips: "plain", shimmer: false, streamingCaret: false, promptBar: true }),

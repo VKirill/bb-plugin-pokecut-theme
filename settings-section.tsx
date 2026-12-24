@@ -9,7 +9,7 @@ import { CHIP_STYLES, LOADERS, type Prefs, type ToggleKey } from "./settings";
 
 const GROUPS: { title: I18nKey; toggles: ToggleKey[] }[] = [
   { title: "groupHeader", toggles: ["openFolderButton"] },
-  { title: "groupComposer", toggles: ["promptBar", "autoLists", "minimizeWhileRunning", "mergedBanners"] },
+  { title: "groupComposer", toggles: ["promptBar", "composerMarkdown", "autoLists", "minimizeWhileRunning", "mergedBanners"] },
   { title: "groupMessages", toggles: ["messageTimes", "userBubbles", "codeChips", "messageActions", "selectionPill", "streamingCaret", "approvalCard"] },
   { title: "groupWork", toggles: ["workRows", "turnChanges", "treeLines", "shimmer", "unreadMarker"] },
 ];

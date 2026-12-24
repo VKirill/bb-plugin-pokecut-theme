@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-pokecut-theme",
-  "version": "0.5.57",
+  "version": "0.5.58",
   "type": "module",
   "description": "Light and dark Pokecut themes for BB with a restyled composer, messages, loaders, and approval cards. Chat settings include a toggle for the Open folder button.",
   "engines": {
@@ -44,7 +44,7 @@
   "scripts": {
     "build:theme": "node scripts/build-theme.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test *.test.ts",
+    "test": "node --experimental-strip-types --test",
     "build": "npm run build:theme && npm run typecheck && npm test && bb plugin build ."
   },
   "license": "MIT",

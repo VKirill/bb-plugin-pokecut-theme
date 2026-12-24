@@ -29,6 +29,10 @@ import {
   findOrderedMarkerRanges,
   mountComposerLists,
 } from "./composer-lists";
+import {
+  COMPOSER_MARKDOWN_EFFECTS,
+  mountComposerMarkdown,
+} from "./src/modules/composer-markdown";
 import { ChangedFiles } from "./changed-files";
 import { ThemeModeIcon, ThemeModeSwitch } from "./theme-mode";
 import { mountDocumentLocale, t } from "./i18n";
@@ -66,6 +70,9 @@ function PokecutChatLayer() {
   const prompt = active && !off.includes("prompt");
   useEffect(() => (prompt ? mountContextMeter() : undefined), [prompt]);
   useEffect(() => (prompt ? mountModelPopoverFocus() : undefined), [prompt]);
+
+  const composerMarkdown = active && !off.includes("composer-md");
+  useEffect(() => (composerMarkdown ? mountComposerMarkdown() : undefined), [composerMarkdown]);
 
   const lists = active && !off.includes("lists");
   useEffect(() => (lists ? mountComposerLists() : undefined), [lists]);
@@ -146,6 +153,13 @@ export default definePluginApp((app) => {
         { id: "pk-list-bullet", className: "pk-list-bullet", match: findBulletMarkerRanges },
         { id: "pk-list-number", className: "pk-list-number", match: findOrderedMarkerRanges },
       ],
+    },
+  });
+  // Native composer richText decorations for full live Markdown formatting.
+  app.composer.customize({
+    id: "pokecut-markdown",
+    richText: {
+      effects: COMPOSER_MARKDOWN_EFFECTS,
     },
   });
   // Changed-files summary card under the latest turn's last assistant response.

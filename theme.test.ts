@@ -488,8 +488,42 @@ test("messageTimes styles and toggles BB's native message action metadata timest
   assert.match(css, /:root\[data-pk-off~="times"\] \[data-message-action-metadata\]:has\(time\) \{\s*display: none !important;/);
 });
 
-test("autoLists styles bullet dots and numbered markers with visible foreground caret", () => {
+test("autoLists styles bullet dots and numbered markers with visible foreground caret and guards pasted multi-line paragraphs", () => {
+  assert.match(css, /:root:not\(\[data-pk-off~="lists"\]\) \[data-app-composer\] \.ProseMirror\[contenteditable\] p:has\(> \.pk-list-bullet:first-child\):not\(:has\(br\)\)/);
   assert.match(css, /:root:not\(\[data-pk-off~="lists"\]\) \[data-app-composer\] \.ProseMirror\[contenteditable\] \.pk-list-bullet \{[^}]*caret-color: var\(--foreground\);/);
   assert.match(css, /:root:not\(\[data-pk-off~="lists"\]\) \[data-app-composer\] \.ProseMirror\[contenteditable\] \.pk-list-bullet::before/);
   assert.match(css, /:root:not\(\[data-pk-off~="lists"\]\) \[data-app-composer\] \.ProseMirror\[contenteditable\] \.pk-list-number/);
+});
+
+test("composerMarkdown styles headings, bold, italic, code chips, code blocks, quotes, tasks, links, and dimmed syntax", () => {
+  for (const cls of [
+    ".pk-md-heading-mark",
+    ".pk-md-h1",
+    ".pk-md-h2",
+    ".pk-md-h3",
+    ".pk-md-quote-mark",
+    ".pk-md-quote",
+    ".pk-md-bold",
+    ".pk-md-italic",
+    ".pk-md-strike",
+    ".pk-md-code",
+    ".pk-md-fence",
+    ".pk-md-code-block",
+    ".pk-md-link",
+    ".pk-md-link-url",
+    ".pk-md-hr",
+    ".pk-md-task-open",
+    ".pk-md-task-done",
+    ".pk-md-syntax",
+  ]) {
+    assert.ok(
+      css.includes(`:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] ${cls}`),
+      `missing composer-md selector for ${cls}`,
+    );
+  }
+  // `.pk-md-syntax` must appear after `.pk-md-bold` and `.pk-md-code` so delimiters stay subtle inside bold/code.
+  const boldIdx = css.indexOf(".pk-md-bold {");
+  const codeIdx = css.indexOf(".pk-md-code {");
+  const syntaxIdx = css.indexOf(".pk-md-syntax {");
+  assert.ok(boldIdx > 0 && codeIdx > boldIdx && syntaxIdx > codeIdx);
 });

@@ -7,7 +7,7 @@
    Each feature is switchable in the plugin settings. app.tsx mirrors them onto <html>:
      data-pk-off     space-separated features turned off
                      (prompt bubbles code actions rows shimmer caret approval selection
-                      unread banners minimize tree open-folder)
+                      unread banners minimize tree open-folder lists composer-md)
      data-pk-loader  drive | dots | orbit | coins | bb
      data-pk-chips   surface | outline | plain
    With no attributes (settings still loading) everything uses its default. */
@@ -1283,11 +1283,11 @@ ul)>li+li:before {
    and `1.` / `1.1.` as .pk-list-number without mutating the Markdown draft.
    The trailing space stays undecorated normal text so the composer caret
    always stays visible in var(--foreground) right where the user types. */
-:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-list-bullet) {
+:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-list-bullet:first-child):not(:has(br)) {
   padding-left: 1.25em;
   text-indent: -1.1em;
 }
-:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-list-number) {
+:root:not([data-pk-off~="lists"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-list-number:first-child):not(:has(br)) {
   padding-left: 1.55em;
   text-indent: -1.55em;
 }
@@ -1331,6 +1331,186 @@ ul)>li+li:before {
 :root:not([data-pk-off~="lists"]) [data-timeline-row-id*=":user"] [data-markdown-preview] :is(ul, ol) > li::marker {
   color: var(--primary);
   font-weight: 600;
+}
+
+/* ── Live Markdown in composer & user bubbles (composerMarkdown) ──────────────
+   Non-mutating richText decorations over BB's ProseMirror draft. Order matters:
+   block/quote rules first, inline emphasis next, code & links after, and
+   `.pk-md-syntax` last so delimiters stay subtle even inside bold/headings. */
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-heading-mark {
+  color: color-mix(in oklab, var(--primary) 55%, transparent);
+  font-weight: 600;
+  font-size: 0.85em;
+  caret-color: var(--foreground);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-h1 {
+  font-size: 1.22em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--pk-ink);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-h2 {
+  font-size: 1.12em;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  color: var(--pk-ink);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-h3 {
+  font-size: 1.04em;
+  font-weight: 650;
+  color: var(--pk-ink);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-quote-mark {
+  position: relative;
+  display: inline-block;
+  width: 0.65em;
+  color: transparent;
+  caret-color: var(--foreground);
+  user-select: text;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-quote-mark::before {
+  content: "";
+  position: absolute;
+  left: 0.12em;
+  top: 0.12em;
+  bottom: 0.12em;
+  width: 2.5px;
+  border-radius: 2px;
+  background-color: color-mix(in oklab, var(--primary) 72%, transparent);
+  pointer-events: none;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-quote {
+  color: var(--pk-ink-2);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-bold {
+  font-weight: 650;
+  color: var(--pk-ink);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-italic {
+  font-style: italic;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-strike,
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-task-done-text {
+  color: var(--pk-ink-2);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--pk-ink-3) 70%, transparent);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-code {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+  font-style: normal;
+  border-radius: 5px;
+  background-color: var(--pk-inset);
+  box-shadow: 0 0 0 1px var(--pk-line);
+  color: var(--pk-ink);
+  padding: 0.5px 4.5px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-fence {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: color-mix(in oklab, var(--primary) 68%, var(--pk-ink-3));
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-code-block {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--pk-ink);
+  background-color: var(--pk-inset);
+  border-radius: 4px;
+  padding: 1px 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-code-block:first-child):not(:has(br)) {
+  background-color: var(--pk-inset);
+  border-left: 2px solid color-mix(in oklab, var(--primary) 42%, var(--pk-line));
+  padding-inline: 8px;
+  border-radius: 3px;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-code-block:first-child):not(:has(br)) .pk-md-code-block {
+  background-color: transparent;
+  padding: 0;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--primary) 45%, transparent);
+  text-underline-offset: 2px;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-link-url {
+  color: var(--pk-ink-3);
+  font-size: 0.82em;
+  font-style: normal;
+  font-weight: 400;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-hr {
+  color: color-mix(in oklab, var(--pk-ink-3) 50%, transparent);
+  letter-spacing: 0.16em;
+  caret-color: var(--foreground);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-hr:only-child) {
+  position: relative;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-hr:only-child)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background-color: var(--pk-line-strong);
+  pointer-events: none;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-hr:only-child) .pk-md-hr {
+  color: transparent;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-task-open {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  color: var(--pk-ink-2);
+  background-color: var(--pk-inset);
+  box-shadow: 0 0 0 1px var(--pk-line-strong);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-task-done {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--primary);
+  background-color: color-mix(in oklab, var(--primary) 12%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 38%, transparent);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-syntax {
+  color: color-mix(in oklab, var(--pk-ink-3) 46%, transparent);
+  font-family: inherit;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 0.78em;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  caret-color: var(--foreground);
+}
+:root:not([data-pk-off~="composer-md"]) [data-timeline-row-id*=":user"] [data-markdown-preview] blockquote {
+  border-left: 2.5px solid color-mix(in oklab, var(--primary) 65%, transparent);
+  padding-left: 10px;
+  color: var(--pk-ink-2);
+  margin-block: 4px;
+}
+:root:not([data-pk-off~="composer-md"]) [data-timeline-row-id*=":user"] [data-markdown-preview] :is(h1, h2, h3) {
+  font-weight: 650;
+  color: var(--pk-ink);
+  margin-block: 6px 2px;
+}
+:root:not([data-pk-off~="composer-md"]) [data-timeline-row-id*=":user"] [data-markdown-preview] hr {
+  border-color: var(--pk-line-strong);
+  margin-block: 6px;
 }
 
 @media (min-width: 641px) {

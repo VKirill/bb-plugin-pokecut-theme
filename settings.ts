@@ -26,6 +26,7 @@ export const TOGGLES = {
   treeLines: "tree",
   messageTimes: "times",
   autoLists: "lists",
+  composerMarkdown: "composer-md",
   turnChanges: "turn",
 } as const;
 
