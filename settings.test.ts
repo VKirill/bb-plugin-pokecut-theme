@@ -63,6 +63,16 @@ test("composerMarkdown is enabled by default and emits composer-md when disabled
   assert.deepEqual(rootAttributes({ composerMarkdown: false }).off, ["composer-md"]);
 });
 
+test("pasteAsFile is enabled by default, emits paste-file when disabled, and clamps numeric thresholds", () => {
+  assert.equal(DEFAULT_PREFS.pasteAsFile, true);
+  assert.equal(DEFAULT_PREFS.pasteMinChars, 1500);
+  assert.equal(DEFAULT_PREFS.pasteMinLines, 30);
+  assert.deepEqual(rootAttributes({ pasteAsFile: false }).off, ["paste-file"]);
+  const clamped = normalizePrefs({ pasteMinChars: 10, pasteMinLines: 999_999 });
+  assert.equal(clamped.pasteMinChars, 200);
+  assert.equal(clamped.pasteMinLines, 5000);
+});
+
 test("turned-off toggles become CSS tokens; unknown values fall back", () => {
   assert.deepEqual(
     rootAttributes({ loader: "orbit", toolChips: "plain", shimmer: false, streamingCaret: false, promptBar: true }),

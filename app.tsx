@@ -3,7 +3,7 @@
 // that mirror the stored preferences. The overlay renders nothing; the settings
 // section is lazy-loaded and renders the bilingual editor for those preferences.
 import "./app.css";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   definePluginApp,
   experimental_lazy,
@@ -14,7 +14,7 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { usePrefs } from "./prefs";
 import { useThemeActive } from "./theme-active";
-import { rootAttributes } from "./settings";
+import { DEFAULT_PREFS, rootAttributes } from "./settings";
 import { registerCoinsWorklet } from "./coins-worklet";
 import { mountSpatialTooltips } from "./spatial-tooltip";
 import { mountContextMeter } from "./context-meter";
@@ -33,6 +33,10 @@ import {
   COMPOSER_MARKDOWN_EFFECTS,
   mountComposerMarkdown,
 } from "./src/modules/composer-markdown";
+import {
+  mountPasteInterceptor,
+  type PastePrefs,
+} from "./src/modules/paste-as-file";
 import { ChangedFiles } from "./changed-files";
 import { ThemeModeIcon, ThemeModeSwitch } from "./theme-mode";
 import { mountDocumentLocale, t } from "./i18n";
@@ -76,6 +80,20 @@ function PokecutChatLayer() {
 
   const lists = active && !off.includes("lists");
   useEffect(() => (lists ? mountComposerLists() : undefined), [lists]);
+
+  const pasteEnabled = active && !off.includes("paste-file");
+  const currentPrefs = prefs ?? DEFAULT_PREFS;
+  const pastePrefsRef = useRef<PastePrefs>({
+    enabled: currentPrefs.pasteAsFile,
+    minChars: currentPrefs.pasteMinChars,
+    minLines: currentPrefs.pasteMinLines,
+  });
+  pastePrefsRef.current = {
+    enabled: currentPrefs.pasteAsFile,
+    minChars: currentPrefs.pasteMinChars,
+    minLines: currentPrefs.pasteMinLines,
+  };
+  useEffect(() => (pasteEnabled ? mountPasteInterceptor(() => pastePrefsRef.current) : undefined), [pasteEnabled]);
 
   const rows = active && !off.includes("rows");
   useEffect(() => (rows ? mountTimelineMarks() : undefined), [rows]);

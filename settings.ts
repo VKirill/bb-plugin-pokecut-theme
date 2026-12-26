@@ -1,5 +1,10 @@
 // Chat-layer preferences → attributes on <html> that the theme CSS switches on.
 // Pure so it can be tested; values arrive from plugin storage and are untrusted.
+import {
+  clampPasteChars,
+  clampPasteLines,
+  DEFAULT_PASTE_PREFS,
+} from "./src/modules/paste-as-file/models/paste-file.ts";
 
 /** Pending-row loader. pokecut is the accent-gradient ring; drive/dots/orbit are
     BeautifulUI's variants, coins is Originkit's Coin Loader; bb keeps BB's own icon. */
@@ -27,6 +32,7 @@ export const TOGGLES = {
   messageTimes: "times",
   autoLists: "lists",
   composerMarkdown: "composer-md",
+  pasteAsFile: "paste-file",
   turnChanges: "turn",
 } as const;
 
@@ -35,11 +41,18 @@ export type ChipStyle = (typeof CHIP_STYLES)[number];
 export type ToggleKey = keyof typeof TOGGLES;
 export const TOGGLE_KEYS = Object.keys(TOGGLES) as ToggleKey[];
 
-export type Prefs = { loader: Loader; toolChips: ChipStyle } & Record<ToggleKey, boolean>;
+export type Prefs = {
+  loader: Loader;
+  toolChips: ChipStyle;
+  pasteMinChars: number;
+  pasteMinLines: number;
+} & Record<ToggleKey, boolean>;
 
 export const DEFAULT_PREFS: Prefs = {
   loader: "pokecut",
   toolChips: "surface",
+  pasteMinChars: DEFAULT_PASTE_PREFS.minChars,
+  pasteMinLines: DEFAULT_PASTE_PREFS.minLines,
   ...(Object.fromEntries(TOGGLE_KEYS.map((key) => [key, true])) as Record<ToggleKey, boolean>),
 };
 
@@ -49,6 +62,8 @@ export function normalizePrefs(values: Record<string, unknown> | null | undefine
   const prefs: Prefs = { ...DEFAULT_PREFS };
   prefs.loader = LOADERS.find((option) => option === v.loader) ?? DEFAULT_PREFS.loader;
   prefs.toolChips = CHIP_STYLES.find((option) => option === v.toolChips) ?? DEFAULT_PREFS.toolChips;
+  prefs.pasteMinChars = clampPasteChars(v.pasteMinChars);
+  prefs.pasteMinLines = clampPasteLines(v.pasteMinLines);
   for (const key of TOGGLE_KEYS) if (typeof v[key] === "boolean") prefs[key] = v[key] as boolean;
   return prefs;
 }

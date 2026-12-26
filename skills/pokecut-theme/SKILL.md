@@ -39,6 +39,9 @@ The overlay mirrors them onto `<html>`:
 | `treeLines` | on/off | `tree` |
 | `shimmer` | on/off | `shimmer` |
 | `unreadMarker` | on/off | `unread` |
+| `pasteAsFile` | on/off | `paste-file` (turns large composer pastes into `.md`/`.json`/`.txt` attachments; `Cmd/Ctrl+Shift+V` pastes as plain text) |
+| `pasteMinChars` | 200–100000 (default 1500) | character threshold for `pasteAsFile` |
+| `pasteMinLines` | 5–5000 (default 30) | line threshold for `pasteAsFile` |
 
 Off-tokens are space-separated in `data-pk-off`. All default to on.
 

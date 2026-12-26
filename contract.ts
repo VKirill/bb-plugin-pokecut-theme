@@ -10,6 +10,8 @@ const toggles = Object.fromEntries(TOGGLE_KEYS.map((key) => [key, z.boolean()]))
 export const prefsSchema = z.object({
   loader: z.enum(LOADERS),
   toolChips: z.enum(CHIP_STYLES),
+  pasteMinChars: z.number(),
+  pasteMinLines: z.number(),
   ...toggles,
 });
 

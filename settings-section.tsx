@@ -1,15 +1,16 @@
 // Bilingual editor for the chat-layer preferences, rendered on the plugin's
 // Settings page. BB's declarative settings form has no translations, so the
 // preferences live in plugin storage and this section edits them over RPC.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { usePrefs } from "./prefs";
 import { themeIsActive } from "./theme-active";
 import { detectLocale, setLocale, storedPreference, subscribeLocale, t, type I18nKey, type UiLocale } from "./i18n";
 import { CHIP_STYLES, LOADERS, type Prefs, type ToggleKey } from "./settings";
+import { PASTE_LIMITS } from "./src/modules/paste-as-file";
 
 const GROUPS: { title: I18nKey; toggles: ToggleKey[] }[] = [
   { title: "groupHeader", toggles: ["openFolderButton"] },
-  { title: "groupComposer", toggles: ["promptBar", "composerMarkdown", "autoLists", "minimizeWhileRunning", "mergedBanners"] },
+  { title: "groupComposer", toggles: ["promptBar", "composerMarkdown", "autoLists", "pasteAsFile", "minimizeWhileRunning", "mergedBanners"] },
   { title: "groupMessages", toggles: ["messageTimes", "userBubbles", "codeChips", "messageActions", "selectionPill", "streamingCaret", "approvalCard"] },
   { title: "groupWork", toggles: ["workRows", "turnChanges", "treeLines", "shimmer", "unreadMarker"] },
 ];
@@ -94,19 +95,41 @@ export function PokecutSettings() {
         <fieldset key={group.title} className="pk-settings-group">
           <legend>{t(group.title)}</legend>
           {group.toggles.map((key) => (
-            <label key={key} className="pk-settings-row">
-              <span className="pk-settings-text">
-                <span className="pk-settings-label">{t(key)}</span>
-                <span className="pk-settings-hint">{t(`${key}Hint` as I18nKey)}</span>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                className="pk-switch"
-                checked={prefs[key]}
-                onChange={(event) => void save({ [key]: event.currentTarget.checked } as Partial<Prefs>)}
-              />
-            </label>
+            <Fragment key={key}>
+              <label className="pk-settings-row">
+                <span className="pk-settings-text">
+                  <span className="pk-settings-label">{t(key)}</span>
+                  <span className="pk-settings-hint">{t(`${key}Hint` as I18nKey)}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="pk-switch"
+                  checked={prefs[key]}
+                  onChange={(event) => void save({ [key]: event.currentTarget.checked } as Partial<Prefs>)}
+                />
+              </label>
+              {key === "pasteAsFile" && (
+                <>
+                  <NumberChoice
+                    label={t("pasteMinChars")}
+                    hint={t("pasteMinCharsHint")}
+                    value={prefs.pasteMinChars}
+                    range={PASTE_LIMITS.minChars}
+                    disabled={!prefs.pasteAsFile}
+                    onCommit={(pasteMinChars) => void save({ pasteMinChars })}
+                  />
+                  <NumberChoice
+                    label={t("pasteMinLines")}
+                    hint={t("pasteMinLinesHint")}
+                    value={prefs.pasteMinLines}
+                    range={PASTE_LIMITS.minLines}
+                    disabled={!prefs.pasteAsFile}
+                    onCommit={(pasteMinLines) => void save({ pasteMinLines })}
+                  />
+                </>
+              )}
+            </Fragment>
           ))}
         </fieldset>
       ))}
@@ -138,6 +161,45 @@ function Choice(props: {
           </option>
         ))}
       </select>
+    </label>
+  );
+}
+
+function NumberChoice(props: {
+  label: string;
+  hint: string;
+  value: number;
+  range: readonly [number, number];
+  disabled: boolean;
+  onCommit: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(props.value));
+  useEffect(() => setDraft(String(props.value)), [props.value]);
+  const commit = () => {
+    const value = Number(draft);
+    if (Number.isFinite(value) && value !== props.value) props.onCommit(value);
+    else setDraft(String(props.value));
+  };
+  return (
+    <label className={`pk-settings-row pk-settings-subrow${props.disabled ? " pk-settings-disabled" : ""}`}>
+      <span className="pk-settings-text">
+        <span className="pk-settings-label">{props.label}</span>
+        <span className="pk-settings-hint">{props.hint}</span>
+      </span>
+      <input
+        type="number"
+        inputMode="numeric"
+        className="pk-number"
+        min={props.range[0]}
+        max={props.range[1]}
+        value={draft}
+        disabled={props.disabled}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") commit();
+        }}
+      />
     </label>
   );
 }

@@ -12,6 +12,9 @@
   padding: 8px 10px; border-radius: 8px; cursor: pointer;
 }
 .pk-settings-row:hover { background: var(--state-hover); }
+.pk-settings-subrow { padding-left: 24px; }
+.pk-settings-disabled { opacity: 0.55; cursor: default; }
+.pk-settings-disabled:hover { background: transparent; }
 .pk-settings-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .pk-settings-label { font-size: 13px; font-weight: 500; color: var(--foreground); }
 .pk-settings-hint { font-size: 12px; color: var(--muted-foreground); }
@@ -25,6 +28,10 @@
   flex-shrink: 0; height: 28px; padding: 0 8px; border: 1px solid var(--input); border-radius: 8px;
   background: var(--card); color: var(--foreground); font-size: 13px;
 }
+.pk-number {
+  flex-shrink: 0; width: 88px; height: 28px; padding: 0 8px; border: 1px solid var(--input); border-radius: 8px;
+  background: var(--card); color: var(--foreground); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums;
+}
 .pk-switch {
   appearance: none; flex-shrink: 0; position: relative; width: 32px; height: 18px; margin: 0;
   border-radius: 999px; background: var(--input); cursor: pointer; transition: background-color 150ms ease;
@@ -35,7 +42,7 @@
 }
 .pk-switch:checked { background: var(--primary); }
 .pk-switch:checked::after { transform: translateX(14px); }
-.pk-switch:focus-visible, .pk-select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.pk-switch:focus-visible, .pk-select:focus-visible, .pk-number:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .pk-settings-reset {
   align-self: flex-start; height: 28px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
   background: var(--card); color: var(--foreground); font-size: 13px; cursor: pointer;
