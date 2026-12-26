@@ -23,7 +23,8 @@ export interface ListIndentAction {
 
 const BULLET_LINE = /^([ \t]*)([-*])( )(.*)$/;
 const ORDERED_LINE = /^([ \t]*)(\d+(?:\.\d+)*\.)( )(.*)$/;
-const FENCE_LINE = /^[ \t]*```/;
+const FENCE_OPEN = /^[ \t]*(`{3,}|~{3,})(.*)$/;
+const FENCE_CLOSE = /^[ \t]*(`{3,}|~{3,})[ \t]*$/;
 const INDENT_STEP = "  ";
 
 function parseNumberPath(numDot: string): number[] {
@@ -37,16 +38,35 @@ function formatNumberPath(path: readonly number[]): string {
   return `${path.join(".")}.`;
 }
 
+function stepFence(
+  line: string,
+  state: { char: "`" | "~" | null; len: number },
+): boolean {
+  if (state.char !== null) {
+    const close = FENCE_CLOSE.exec(line);
+    if (close && close[1][0] === state.char && close[1].length >= state.len) {
+      state.char = null;
+      state.len = 0;
+    }
+    return true;
+  }
+  const open = FENCE_OPEN.exec(line);
+  if (open && !(open[1][0] === "`" && open[2].includes("`"))) {
+    state.char = open[1][0] as "`" | "~";
+    state.len = open[1].length;
+    return true;
+  }
+  return false;
+}
+
 /** Plain-text ranges of leading bullet symbols (`-` / `*` before a space) outside code fences.
  *  Leaves the trailing space undecorated so the composer caret stays visible after the dot. */
 export function findBulletMarkerRanges(text: string): TextRange[] {
   const ranges: TextRange[] = [];
   let offset = 0;
-  let inFence = false;
+  const fence: { char: "`" | "~" | null; len: number } = { char: null, len: 0 };
   for (const line of text.split("\n")) {
-    if (FENCE_LINE.test(line)) {
-      inFence = !inFence;
-    } else if (!inFence) {
+    if (!stepFence(line, fence)) {
       const m = BULLET_LINE.exec(line);
       if (m) {
         const start = offset + m[1].length;
@@ -63,11 +83,9 @@ export function findBulletMarkerRanges(text: string): TextRange[] {
 export function findOrderedMarkerRanges(text: string): TextRange[] {
   const ranges: TextRange[] = [];
   let offset = 0;
-  let inFence = false;
+  const fence: { char: "`" | "~" | null; len: number } = { char: null, len: 0 };
   for (const line of text.split("\n")) {
-    if (FENCE_LINE.test(line)) {
-      inFence = !inFence;
-    } else if (!inFence) {
+    if (!stepFence(line, fence)) {
       const m = ORDERED_LINE.exec(line);
       if (m) {
         const start = offset + m[1].length;

@@ -2761,8 +2761,9 @@ ul)>li+li:before {
   font-size: 12.5px;
   color: var(--pk-ink);
   background-color: var(--pk-inset);
+  box-shadow: 0 0 0 1px var(--pk-line);
   border-radius: 4px;
-  padding: 1px 4px;
+  padding: 1px 5px;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
@@ -2774,6 +2775,7 @@ ul)>li+li:before {
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-code-block:first-child):not(:has(br)) .pk-md-code-block {
   background-color: transparent;
+  box-shadow: none;
   padding: 0;
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-link {

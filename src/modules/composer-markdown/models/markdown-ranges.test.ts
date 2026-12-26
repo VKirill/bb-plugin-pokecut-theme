@@ -110,6 +110,39 @@ test("parses fenced code blocks (backticks, tildes, and unclosed typing fence) w
   assert.deepEqual(sliceAll(sample, parsed.h1), []);
 });
 
+test("parses indented fenced code blocks inside list items, indented quotes, tables, tasks, and autolinks", () => {
+  const sample = [
+    "  - Если пользователь вписал короткое имя (`Astra`, `Sonnet 5.6`):",
+    "    ```bash",
+    '    bb provider list --environment "$BB_ENVIRONMENT_ID" --json',
+    '    bb provider models <provider-id> --environment "$BB_ENVIRONMENT_ID" --json',
+    "    ```",
+    "    > Вложенная цитата с **жирным**",
+    "  + [ ] Задача с плюсом",
+    "  1. [x] Нумерованная задача",
+    "| Колонка | Значение |",
+    "| --- | :---: |",
+    "| **Имя** | `Astra` |",
+    "Ссылка <https://example.com/a> и https://example.com/b_(1). И шаблон <provider-id>.",
+  ].join("\n");
+
+  const parsed = parseComposerMarkdown(sample);
+  assert.deepEqual(sliceAll(sample, parsed.fence), ["```bash", "```"]);
+  assert.deepEqual(sliceAll(sample, parsed.codeBlock), [
+    'bb provider list --environment "$BB_ENVIRONMENT_ID" --json',
+    'bb provider models <provider-id> --environment "$BB_ENVIRONMENT_ID" --json',
+  ]);
+  assert.deepEqual(sliceAll(sample, parsed.quoteMark), [">"]);
+  assert.deepEqual(sliceAll(sample, parsed.quote), ["Вложенная цитата с **жирным**"]);
+  assert.deepEqual(sliceAll(sample, parsed.taskOpen), ["[ ]"]);
+  assert.deepEqual(sliceAll(sample, parsed.taskDone), ["[x]"]);
+  assert.deepEqual(sliceAll(sample, parsed.taskDoneText), ["Нумерованная задача"]);
+  assert.deepEqual(sliceAll(sample, parsed.bold), ["жирным", "Имя"]);
+  assert.deepEqual(sliceAll(sample, parsed.code), ["Astra", "Sonnet 5.6", "Astra"]);
+  assert.deepEqual(sliceAll(sample, parsed.link), ["https://example.com/a", "https://example.com/b_(1)"]);
+  assert.ok(sliceAll(sample, parsed.syntax).includes("| --- | :---: |"));
+});
+
 test("parses blockquotes, horizontal rules, task lists, and links with nested formatting", () => {
   const sample = [
     "> Quote with **bold** and `code`",

@@ -63,14 +63,13 @@ test("recognizes Cmd/Ctrl+Shift+V across English, Russian, and remapped layouts"
   assert.equal(isPlainTextPasteShortcut({ metaKey: false, ctrlKey: false, shiftKey: true, code: "KeyV", key: "V" }), false);
 });
 
-test("converts multiline plain text into TipTap inline nodes without empty text nodes", () => {
+test("converts plain text into inline text or per-line TipTap paragraph nodes", () => {
   assert.deepEqual(plainTextToTipTapNodes(""), []);
   assert.deepEqual(plainTextToTipTapNodes("hello <tag>"), [{ type: "text", text: "hello <tag>" }]);
   assert.deepEqual(plainTextToTipTapNodes("a\r\n\r\nb"), [
-    { type: "text", text: "a" },
-    { type: "hardBreak" },
-    { type: "hardBreak" },
-    { type: "text", text: "b" },
+    { type: "paragraph", content: [{ type: "text", text: "a" }] },
+    { type: "paragraph" },
+    { type: "paragraph", content: [{ type: "text", text: "b" }] },
   ]);
 });
 

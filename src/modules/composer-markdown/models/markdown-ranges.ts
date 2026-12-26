@@ -44,13 +44,18 @@ export interface WrapToggleResult {
   selectionTo: number;
 }
 
-const FENCE_OPEN = /^[ ]{0,3}(`{3,}|~{3,})(.*)$/;
-const HR_LINE = /^[ ]{0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+const FENCE_OPEN = /^([ \t]*)(`{3,}|~{3,})(.*)$/;
+const FENCE_CLOSE = /^([ \t]*)(`{3,}|~{3,})[ \t]*$/;
+const HR_LINE = /^[ \t]*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const HEADING_LINE = /^([ ]{0,3})(#{1,6})([ \t]+)(.*)$/;
-const QUOTE_LINE = /^([ ]{0,3})((?:>[ \t]?)+)(.*)$/;
-const TASK_LINE = /^([ \t]*[-*][ ])(\[[ xX]\])([ ])(.*)$/;
-const LIST_PREFIX = /^[ \t]*(?:[-*]|\d+(?:\.\d+)*\.) /;
-const ESCAPABLE = /^[*_`~[\]\\]/;
+const QUOTE_LINE = /^([ \t]*)((?:>[ \t]?)+)(.*)$/;
+const TASK_LINE = /^([ \t]*(?:[-*+]|\d+(?:\.\d+)*\.)[ \t]+)(\[[ xX]\])(?:([ \t]+)(.*)|()())$/;
+const LIST_PREFIX = /^[ \t]*(?:[-*+]|\d+(?:\.\d+)*\.)[ \t]+/;
+const TABLE_SEP_LINE = /^[ \t]*\|?(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*:?-{3,}:?[ \t]*\|?[ \t]*$/;
+const TABLE_ROW_LINE = /^[ \t]*\|.+\|[ \t]*$/;
+const AUTOLINK = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i;
+const BARE_URL = /^https?:\/\/[^\s<>]+/i;
+const ESCAPABLE = /^[*_`~[\]\\|<>]/;
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 
 function createEmptyRanges(): ComposerMarkdownRanges {
@@ -298,6 +303,47 @@ function scanInline(text: string, from: number, to: number, out: ComposerMarkdow
       }
     }
 
+    // 3b. Angle-bracket autolinks `<https://...>` / `<mailto:...>`
+    if (ch === "<") {
+      const auto = AUTOLINK.exec(text.slice(i, to));
+      if (auto) {
+        const end = i + auto[0].length;
+        pushRange(out.syntax, i, i + 1);
+        pushRange(out.link, i + 1, end - 1);
+        pushRange(out.syntax, end - 1, end);
+        i = end;
+        continue;
+      }
+    }
+
+    // 3c. Bare URLs `https://...` (trim trailing sentence punctuation & unmatched `)`)
+    if ((ch === "h" || ch === "H") && (i === from || !isWordChar(text[i - 1]))) {
+      const bare = BARE_URL.exec(text.slice(i, to));
+      if (bare) {
+        let raw = bare[0];
+        let openParens = 0;
+        for (const c of raw) if (c === "(") openParens += 1;
+        let closeParens = 0;
+        for (const c of raw) if (c === ")") closeParens += 1;
+        while (raw.length > 0) {
+          const last = raw[raw.length - 1];
+          if (last === ")" && closeParens > openParens) {
+            raw = raw.slice(0, -1);
+            closeParens -= 1;
+          } else if (/[.,;:!?'"]/.test(last)) {
+            raw = raw.slice(0, -1);
+          } else {
+            break;
+          }
+        }
+        if (raw.length > 8) {
+          pushRange(out.link, i, i + raw.length);
+          i += raw.length;
+          continue;
+        }
+      }
+    }
+
     // 4. Strikethrough `~~text~~`
     if (ch === "~" && i + 1 < to && text[i + 1] === "~" && i + 2 < to && !isWhitespace(text[i + 2])) {
       const close = findClosingStrike(text, i + 2, to);
@@ -403,17 +449,51 @@ function scanLineContent(
     return;
   }
 
-  // Task list item (`- [ ] `, `- [x] `, `* [X] `)
+  // Task list item (`- [ ] `, `- [x] `, `* [X] `, `+ [ ] `, `1. [ ] `)
   const task = TASK_LINE.exec(line);
   if (task) {
-    const [, listPrefix, box, space] = task;
+    const [, listPrefix, box, space = "", rest = ""] = task;
     const boxStart = lineStart + listPrefix.length;
     const boxEnd = boxStart + box.length;
     const contentStart = boxEnd + space.length;
     const done = box[1] === "x" || box[1] === "X";
     pushRange(done ? out.taskDone : out.taskOpen, boxStart, boxEnd);
-    if (done) pushRange(out.taskDoneText, contentStart, lineEnd);
-    scanInline(text, contentStart, lineEnd, out);
+    if (done && rest.length > 0) pushRange(out.taskDoneText, contentStart, lineEnd);
+    if (rest.length > 0) scanInline(text, contentStart, lineEnd, out);
+    return;
+  }
+
+  // Markdown table separator row (`| --- | :---: |`)
+  if (TABLE_SEP_LINE.test(line)) {
+    pushRange(out.syntax, lineStart, lineEnd);
+    return;
+  }
+
+  // Markdown table data row (`| cell | cell |`): dim unescaped `|` outside code spans
+  if (TABLE_ROW_LINE.test(line)) {
+    let cellStart = lineStart;
+    let i = lineStart;
+    while (i < lineEnd) {
+      const ch = text[i];
+      if (ch === "\\" && i + 1 < lineEnd) {
+        i += 2;
+        continue;
+      }
+      if (ch === "`") {
+        const after = skipCodeSpan(text, i, lineEnd);
+        if (after !== -1) {
+          i = after;
+          continue;
+        }
+      }
+      if (ch === "|") {
+        if (cellStart < i) scanInline(text, cellStart, i, out);
+        pushRange(out.syntax, i, i + 1);
+        cellStart = i + 1;
+      }
+      i += 1;
+    }
+    if (cellStart < lineEnd) scanInline(text, cellStart, lineEnd, out);
     return;
   }
 
@@ -421,6 +501,15 @@ function scanLineContent(
   const listMatch = LIST_PREFIX.exec(line);
   const inlineStart = listMatch ? lineStart + listMatch[0].length : lineStart;
   scanInline(text, inlineStart, lineEnd, out);
+}
+
+/** Count how many leading whitespace chars of `line` match the opening fence's indent. */
+function stripFenceIndent(line: string, maxIndentLen: number): number {
+  let count = 0;
+  while (count < maxIndentLen && count < line.length && (line[count] === " " || line[count] === "\t")) {
+    count += 1;
+  }
+  return count;
 }
 
 let cachedText: string | null = null;
@@ -434,6 +523,7 @@ export function parseComposerMarkdown(text: string): ComposerMarkdownRanges {
   let offset = 0;
   let fenceChar: "`" | "~" | null = null;
   let fenceLen = 0;
+  let fenceIndentLen = 0;
 
   const lines = text.split("\n");
   for (let idx = 0; idx < lines.length; idx += 1) {
@@ -443,30 +533,30 @@ export function parseComposerMarkdown(text: string): ComposerMarkdownRanges {
     offset = lineEnd + 1;
 
     if (fenceChar !== null) {
-      const trimmed = line.replace(/^[ ]{0,3}/, "");
-      const isClose =
-        trimmed.length >= fenceLen &&
-        trimmed.startsWith(fenceChar.repeat(fenceLen)) &&
-        new RegExp(`^\\${fenceChar}{${fenceLen},}[ \\t]*$`).test(trimmed);
-      if (isClose) {
-        pushRange(out.fence, lineStart, lineEnd);
+      const close = FENCE_CLOSE.exec(line);
+      if (close && close[2][0] === fenceChar && close[2].length >= fenceLen) {
+        pushRange(out.fence, lineStart + close[1].length, lineEnd);
         fenceChar = null;
         fenceLen = 0;
+        fenceIndentLen = 0;
       } else {
-        pushRange(out.codeBlock, lineStart, lineEnd);
+        const stripped = stripFenceIndent(line, fenceIndentLen);
+        pushRange(out.codeBlock, lineStart + stripped, lineEnd);
       }
       continue;
     }
 
     const open = FENCE_OPEN.exec(line);
     if (open) {
-      const marker = open[1];
-      const info = open[2];
+      const indent = open[1];
+      const marker = open[2];
+      const info = open[3];
       // Backtick fences cannot contain backticks in their info string (keeps inline ```code``` intact).
       if (!(marker[0] === "`" && info.includes("`"))) {
         fenceChar = marker[0] as "`" | "~";
         fenceLen = marker.length;
-        pushRange(out.fence, lineStart, lineEnd);
+        fenceIndentLen = indent.length;
+        pushRange(out.fence, lineStart + indent.length, lineEnd);
         continue;
       }
     }
@@ -488,7 +578,7 @@ export function getMarkdownEffectRanges(key: MarkdownEffectKey): (text: string) 
 export function markdownEnterAction(lineBefore: string, lineAfter: string): MarkdownEnterAction | null {
   const task = TASK_LINE.exec(lineBefore);
   if (task) {
-    const [, listPrefix, , , restBefore] = task;
+    const [, listPrefix, , , restBefore = ""] = task;
     if (restBefore.trim() === "" && lineAfter.trim() === "") return { kind: "exit" };
     return { kind: "continue", nextPrefix: `${listPrefix}[ ] ` };
   }
@@ -508,7 +598,7 @@ export function markdownEnterAction(lineBefore: string, lineAfter: string): Mark
 export function isEmptyMarkdownBlockMarker(lineBefore: string, lineAfter: string): boolean {
   if (lineAfter !== "") return false;
   const task = TASK_LINE.exec(lineBefore);
-  if (task) return task[4] === "";
+  if (task) return (task[3] ?? "").length > 0 && (task[4] ?? "") === "";
   const quote = QUOTE_LINE.exec(lineBefore);
   if (quote) return quote[3] === "";
   return false;

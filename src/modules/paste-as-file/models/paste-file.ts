@@ -120,17 +120,18 @@ export function isShiftKeyEvent(event: Pick<KeyEventLike, "code" | "key">): bool
   return event.key === "Shift" || event.code === "ShiftLeft" || event.code === "ShiftRight";
 }
 
-export type TipTapInlineNode = { type: "hardBreak" } | { type: "text"; text: string };
+export type TipTapTextNode = { type: "text"; text: string };
+export type TipTapParagraphNode = { type: "paragraph"; content?: TipTapTextNode[] };
+export type TipTapInlineNode = TipTapTextNode | TipTapParagraphNode;
 
-/** Converts plain text into TipTap inline nodes matching BB's composer schema,
- *  preserving literal characters and blank lines without HTML parsing. */
+/** Converts plain text into TipTap nodes matching BB's composer schema without
+ *  HTML parsing: single-line text stays an inline text node; multiline text
+ *  becomes separate paragraphs so block-level Markdown & list rules apply. */
 export function plainTextToTipTapNodes(text: string): TipTapInlineNode[] {
   const normalized = text.replace(/\r\n?/g, "\n");
   if (normalized.length === 0) return [];
-  const nodes: TipTapInlineNode[] = [];
-  for (const [index, line] of normalized.split("\n").entries()) {
-    if (index > 0) nodes.push({ type: "hardBreak" });
-    if (line.length > 0) nodes.push({ type: "text", text: line });
-  }
-  return nodes;
+  if (!normalized.includes("\n")) return [{ type: "text", text: normalized }];
+  return normalized.split("\n").map((line) =>
+    line.length > 0 ? { type: "paragraph", content: [{ type: "text", text: line }] } : { type: "paragraph" },
+  );
 }
