@@ -8,8 +8,10 @@ import {
   kindOfPaste,
   normalizePastePrefs,
   pasteFileNameFor,
+  plainTextToTipTapNodes,
   shouldConvertPaste,
   slugOfPaste,
+  type TipTapInlineNode,
 } from "./paste-file.ts";
 import { mountPasteInterceptor } from "../ui/paste-interceptor.ts";
 
@@ -61,30 +63,60 @@ test("recognizes Cmd/Ctrl+Shift+V across English, Russian, and remapped layouts"
   assert.equal(isPlainTextPasteShortcut({ metaKey: false, ctrlKey: false, shiftKey: true, code: "KeyV", key: "V" }), false);
 });
 
+test("converts multiline plain text into TipTap inline nodes without empty text nodes", () => {
+  assert.deepEqual(plainTextToTipTapNodes(""), []);
+  assert.deepEqual(plainTextToTipTapNodes("hello <tag>"), [{ type: "text", text: "hello <tag>" }]);
+  assert.deepEqual(plainTextToTipTapNodes("a\r\n\r\nb"), [
+    { type: "text", text: "a" },
+    { type: "hardBreak" },
+    { type: "hardBreak" },
+    { type: "text", text: "b" },
+  ]);
+});
+
 class FakeElement {
   dispatched: unknown[] = [];
+  insertedNodes: Array<TipTapInlineNode[] | string> = [];
   inComposer: boolean;
   isConnected = true;
-  preventSyntheticPaste = false;
   editor?: {
-    state: {
+    isDestroyed?: boolean;
+    state?: {
       selection: { from: number; to: number };
       tr: { insertText(text: string, from?: number, to?: number): unknown };
     };
-    view: { dispatch(tr: unknown): void };
+    view?: { dispatch(tr: unknown): void };
+    chain?: () => {
+      focus: () => {
+        insertContent: (content: TipTapInlineNode[] | string) => { run: () => boolean };
+      };
+    };
   };
   constructor(inComposer = true) {
     this.inComposer = inComposer;
+    this.editor = {
+      chain: () => ({
+        focus: () => ({
+          insertContent: (content) => ({
+            run: () => {
+              this.insertedNodes.push(content);
+              return true;
+            },
+          }),
+        }),
+      }),
+    };
   }
   closest(selector: string) {
+    if (selector === ".ProseMirror") return this.inComposer ? this : null;
     return this.inComposer && (selector.includes("data-promptbox") || selector.includes("data-app-composer")) ? this : null;
+  }
+  querySelector() {
+    return null;
   }
   focus() {}
   dispatchEvent(event: unknown) {
     this.dispatched.push(event);
-    if (this.preventSyntheticPaste && event instanceof FakeClipboardEvent) {
-      event.preventDefault();
-    }
     return true;
   }
 }
@@ -257,12 +289,15 @@ test("interceptor converts large normal paste into a file and bypasses Cmd+Shift
     assert.equal(files.length, 1);
     assert.match(files[0].name, /^pasted-bolshoy-tekst-\d{6}\.md$/);
 
-    // 2. Cmd+Shift+V on Russian layout (key === "М", code === "KeyV") pastes as plain text.
+    // 2. Cmd+Shift+V on Russian layout (key === "М", code === "KeyV") intercepts
+    //    before BB's "Pasted text.txt" handler and inserts directly into TipTap.
     h.emitKeyDown({ metaKey: true, ctrlKey: false, shiftKey: true, code: "KeyV", key: "М" });
     h.emitKeyUp({ metaKey: true, ctrlKey: false, shiftKey: false, code: "ShiftLeft", key: "Shift" });
     const ruBypass = h.emitPaste(bigText);
-    assert.deepEqual(ruBypass, { prevented: false, stopped: false });
+    assert.deepEqual(ruBypass, { prevented: true, stopped: true });
     assert.equal(h.editor.dispatched.length, 1);
+    assert.equal(h.editor.insertedNodes.length, 1);
+    assert.deepEqual(h.editor.insertedNodes[0], plainTextToTipTapNodes(bigText));
 
     // 3. Immediate follow-up Cmd+V (still within 800ms) converts to file because the bypass was consumed.
     h.advance(100);
@@ -274,8 +309,9 @@ test("interceptor converts large normal paste into a file and bypasses Cmd+Shift
     // 4. Native macOS / Electron Edit menu eats KeyV keydown: only Shift keydown fires before paste.
     h.emitKeyDown({ metaKey: true, ctrlKey: false, shiftKey: true, code: "ShiftLeft", key: "Shift" });
     const menuBypass = h.emitPaste(bigText);
-    assert.deepEqual(menuBypass, { prevented: false, stopped: false });
+    assert.deepEqual(menuBypass, { prevented: true, stopped: true });
     assert.equal(h.editor.dispatched.length, 2);
+    assert.equal(h.editor.insertedNodes.length, 2);
 
     // 5. Releasing Shift or blurring the window clears Shift state so next Cmd+V converts again.
     h.emitBlur();
@@ -294,35 +330,32 @@ test("interceptor converts large normal paste into a file and bypasses Cmd+Shift
   });
 });
 
-test("Cmd+Shift+V falls back to clipboard.readText when the platform fires no native paste (macOS Electron / Safari)", async () => {
+test("Cmd+Shift+V falls back to clipboard.readText and inserts directly into TipTap (never triggering BB Pasted text.txt)", async () => {
   const bigText = "# Большой текст\n" + "строка\n".repeat(40);
 
   await withFakeDom(async (h) => {
     h.setClipboardText(bigText);
-    h.editor.preventSyntheticPaste = true;
     const stop = mountPasteInterceptor(() => DEFAULT_PASTE_PREFS, () => h.now, 5);
 
     // Press Cmd+Shift+V on Russian layout; no native paste event fires.
     h.emitKeyDown({ metaKey: true, ctrlKey: false, shiftKey: true, code: "KeyV", key: "М" });
     await new Promise((resolve) => setTimeout(resolve, 25));
 
-    assert.equal(h.editor.dispatched.length, 1);
-    const ev = h.editor.dispatched[0] as FakeClipboardEvent;
-    const transfer = ev.clipboardData as FakeDataTransfer;
-    assert.equal(transfer.getData("text/plain"), bigText);
-    assert.equal(transfer.files.length, 0);
+    // Must NOT dispatch a ClipboardEvent("paste") that BB's composer would convert to "Pasted text.txt".
+    assert.equal(h.editor.dispatched.length, 0);
+    assert.equal(h.editor.insertedNodes.length, 1);
+    assert.deepEqual(h.editor.insertedNodes[0], plainTextToTipTapNodes(bigText));
 
     stop();
   });
 });
 
-test("Cmd+Shift+V fallback inserts via TipTap editor when synthetic paste is not defaultPrevented", async () => {
+test("Cmd+Shift+V fallback falls back to TipTap tr.insertText when chain() is unavailable", async () => {
   const bigText = "plain\n".repeat(40);
   const inserted: Array<{ text: string; from?: number; to?: number }> = [];
 
   await withFakeDom(async (h) => {
     h.setClipboardText(bigText);
-    h.editor.preventSyntheticPaste = false;
     h.editor.editor = {
       state: {
         selection: { from: 3, to: 5 },
@@ -360,11 +393,12 @@ test("Cmd+Shift+V fallback is skipped when a native paste event already fired (n
 
     h.emitKeyDown({ metaKey: true, ctrlKey: false, shiftKey: true, code: "KeyV", key: "v" });
     const nativePaste = h.emitPaste(bigText);
-    assert.deepEqual(nativePaste, { prevented: false, stopped: false });
+    assert.deepEqual(nativePaste, { prevented: true, stopped: true });
+    assert.equal(h.editor.insertedNodes.length, 1);
 
     await new Promise((resolve) => setTimeout(resolve, 30));
     assert.equal(execCalls, 0);
-    assert.equal(h.editor.dispatched.length, 0);
+    assert.equal(h.editor.insertedNodes.length, 1);
     stop();
   });
 });

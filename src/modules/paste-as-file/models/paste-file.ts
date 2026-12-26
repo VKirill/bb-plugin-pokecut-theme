@@ -119,3 +119,18 @@ export function isPlainTextPasteShortcut(event: KeyEventLike): boolean {
 export function isShiftKeyEvent(event: Pick<KeyEventLike, "code" | "key">): boolean {
   return event.key === "Shift" || event.code === "ShiftLeft" || event.code === "ShiftRight";
 }
+
+export type TipTapInlineNode = { type: "hardBreak" } | { type: "text"; text: string };
+
+/** Converts plain text into TipTap inline nodes matching BB's composer schema,
+ *  preserving literal characters and blank lines without HTML parsing. */
+export function plainTextToTipTapNodes(text: string): TipTapInlineNode[] {
+  const normalized = text.replace(/\r\n?/g, "\n");
+  if (normalized.length === 0) return [];
+  const nodes: TipTapInlineNode[] = [];
+  for (const [index, line] of normalized.split("\n").entries()) {
+    if (index > 0) nodes.push({ type: "hardBreak" });
+    if (line.length > 0) nodes.push({ type: "text", text: line });
+  }
+  return nodes;
+}

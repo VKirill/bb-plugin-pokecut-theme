@@ -81,7 +81,6 @@ function PokecutChatLayer() {
   const lists = active && !off.includes("lists");
   useEffect(() => (lists ? mountComposerLists() : undefined), [lists]);
 
-  const pasteEnabled = active && !off.includes("paste-file");
   const currentPrefs = prefs ?? DEFAULT_PREFS;
   const pastePrefsRef = useRef<PastePrefs>({
     enabled: currentPrefs.pasteAsFile,
@@ -93,7 +92,7 @@ function PokecutChatLayer() {
     minChars: currentPrefs.pasteMinChars,
     minLines: currentPrefs.pasteMinLines,
   };
-  useEffect(() => (pasteEnabled ? mountPasteInterceptor(() => pastePrefsRef.current) : undefined), [pasteEnabled]);
+  useEffect(() => (active ? mountPasteInterceptor(() => pastePrefsRef.current) : undefined), [active]);
 
   const rows = active && !off.includes("rows");
   useEffect(() => (rows ? mountTimelineMarks() : undefined), [rows]);
