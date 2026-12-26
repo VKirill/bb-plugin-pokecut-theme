@@ -21,6 +21,9 @@ export interface ComposerRichTextEffect {
 
 const EFFECT_SPECS: readonly { key: MarkdownEffectKey; id: string; className: string }[] = [
   { key: "fence", id: "pk-md-fence", className: "pk-md-fence" },
+  { key: "fenceOpen", id: "pk-md-fence-open", className: "pk-md-fence-open" },
+  { key: "fenceClose", id: "pk-md-fence-close", className: "pk-md-fence-close" },
+  { key: "codeInfo", id: "pk-md-code-info", className: "pk-md-code-info" },
   { key: "codeBlock", id: "pk-md-code-block", className: "pk-md-code-block" },
   { key: "hr", id: "pk-md-hr", className: "pk-md-hr" },
   { key: "headingMark", id: "pk-md-heading-mark", className: "pk-md-heading-mark" },
@@ -29,6 +32,9 @@ const EFFECT_SPECS: readonly { key: MarkdownEffectKey; id: string; className: st
   { key: "h3", id: "pk-md-h3", className: "pk-md-h3" },
   { key: "quoteMark", id: "pk-md-quote-mark", className: "pk-md-quote-mark" },
   { key: "quote", id: "pk-md-quote", className: "pk-md-quote" },
+  { key: "tableHeader", id: "pk-md-table-header", className: "pk-md-table-header" },
+  { key: "tableDelim", id: "pk-md-table-delim", className: "pk-md-table-delim" },
+  { key: "tableRow", id: "pk-md-table-row", className: "pk-md-table-row" },
   { key: "taskOpen", id: "pk-md-task-open", className: "pk-md-task-open" },
   { key: "taskDone", id: "pk-md-task-done", className: "pk-md-task-done" },
   { key: "taskDoneText", id: "pk-md-task-done-text", className: "pk-md-task-done-text" },

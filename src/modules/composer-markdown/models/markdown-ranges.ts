@@ -1,7 +1,8 @@
-// Pure Markdown range scanner and formatting actions for BB's composer.
-// Produces non-mutating UTF-16 decoration ranges for headings, bold, italic,
-// strikethrough, inline code, fenced code blocks, blockquotes, horizontal rules,
-// task checkboxes, and links, plus pure keyboard edit helpers.
+// Pure GFM Markdown range scanner powered by @lezer/markdown (the incremental
+// CommonMark + GitHub Flavored Markdown parser used by CodeMirror 6 / Obsidian),
+// plus pure keyboard edit helpers for BB's composer.
+import { GFM, parser as baseMarkdownParser } from "@lezer/markdown";
+import type { SyntaxNode } from "@lezer/common";
 
 export interface TextRange {
   from: number;
@@ -19,6 +20,9 @@ export interface ComposerMarkdownRanges {
   strike: TextRange[];
   code: TextRange[];
   fence: TextRange[];
+  fenceOpen: TextRange[];
+  fenceClose: TextRange[];
+  codeInfo: TextRange[];
   codeBlock: TextRange[];
   quoteMark: TextRange[];
   quote: TextRange[];
@@ -26,6 +30,9 @@ export interface ComposerMarkdownRanges {
   taskOpen: TextRange[];
   taskDone: TextRange[];
   taskDoneText: TextRange[];
+  tableHeader: TextRange[];
+  tableDelim: TextRange[];
+  tableRow: TextRange[];
   link: TextRange[];
   linkUrl: TextRange[];
 }
@@ -44,19 +51,10 @@ export interface WrapToggleResult {
   selectionTo: number;
 }
 
-const FENCE_OPEN = /^([ \t]*)(`{3,}|~{3,})(.*)$/;
-const FENCE_CLOSE = /^([ \t]*)(`{3,}|~{3,})[ \t]*$/;
-const HR_LINE = /^[ \t]*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
-const HEADING_LINE = /^([ ]{0,3})(#{1,6})([ \t]+)(.*)$/;
+const markdownParser = baseMarkdownParser.configure([GFM]);
+
 const QUOTE_LINE = /^([ \t]*)((?:>[ \t]?)+)(.*)$/;
 const TASK_LINE = /^([ \t]*(?:[-*+]|\d+(?:\.\d+)*\.)[ \t]+)(\[[ xX]\])(?:([ \t]+)(.*)|()())$/;
-const LIST_PREFIX = /^[ \t]*(?:[-*+]|\d+(?:\.\d+)*\.)[ \t]+/;
-const TABLE_SEP_LINE = /^[ \t]*\|?(?:[ \t]*:?-{3,}:?[ \t]*\|)+[ \t]*:?-{3,}:?[ \t]*\|?[ \t]*$/;
-const TABLE_ROW_LINE = /^[ \t]*\|.+\|[ \t]*$/;
-const AUTOLINK = /^<((?:https?:\/\/|mailto:)[^\s<>]+)>/i;
-const BARE_URL = /^https?:\/\/[^\s<>]+/i;
-const ESCAPABLE = /^[*_`~[\]\\|<>]/;
-const WORD_CHAR = /[\p{L}\p{N}]/u;
 
 function createEmptyRanges(): ComposerMarkdownRanges {
   return {
@@ -70,6 +68,9 @@ function createEmptyRanges(): ComposerMarkdownRanges {
     strike: [],
     code: [],
     fence: [],
+    fenceOpen: [],
+    fenceClose: [],
+    codeInfo: [],
     codeBlock: [],
     quoteMark: [],
     quote: [],
@@ -77,6 +78,9 @@ function createEmptyRanges(): ComposerMarkdownRanges {
     taskOpen: [],
     taskDone: [],
     taskDoneText: [],
+    tableHeader: [],
+    tableDelim: [],
+    tableRow: [],
     link: [],
     linkUrl: [],
   };
@@ -86,483 +90,307 @@ function pushRange(list: TextRange[], from: number, to: number): void {
   if (from < to) list.push({ from, to });
 }
 
-function isWhitespace(ch: string | undefined): boolean {
-  return ch === undefined || ch === " " || ch === "\t" || ch === "\n" || ch === "\r";
-}
-
-function isWordChar(ch: string | undefined): boolean {
-  return ch !== undefined && WORD_CHAR.test(ch);
-}
-
-/** Find a closing run of exact length `tickLen` backticks inside `[start, to)`. */
-function findClosingTicks(text: string, start: number, to: number, tickLen: number): number {
-  let i = start;
-  while (i < to) {
-    if (text[i] === "`") {
-      let end = i;
-      while (end < to && text[end] === "`") end += 1;
-      if (end - i === tickLen) return i;
-      i = end;
-      continue;
-    }
-    i += 1;
+function directChildren(node: SyntaxNode, name?: string): SyntaxNode[] {
+  const result: SyntaxNode[] = [];
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    if (!name || child.name === name) result.push(child);
   }
-  return -1;
+  return result;
 }
 
-/** Advance past an inline code span starting at `i`, returning index after closing ticks or -1. */
-function skipCodeSpan(text: string, i: number, to: number): number {
-  let tickEnd = i;
-  while (tickEnd < to && text[tickEnd] === "`") tickEnd += 1;
-  const tickLen = tickEnd - i;
-  const close = findClosingTicks(text, tickEnd, to, tickLen);
-  if (close > tickEnd) return close + tickLen;
-  return -1;
+function trimSpacesRange(text: string, from: number, to: number): TextRange {
+  let start = from;
+  let end = to;
+  while (start < end && (text[start] === " " || text[start] === "\t")) start += 1;
+  while (end > start && (text[end - 1] === " " || text[end - 1] === "\t")) end -= 1;
+  return { from: start, to: end };
 }
 
-/** Find matching `]` for `[` at `openPos`, respecting escapes, code spans, and one level of nesting. */
-function findLinkLabelEnd(text: string, openPos: number, to: number): number {
-  let depth = 1;
-  let i = openPos + 1;
-  while (i < to) {
-    const ch = text[i];
-    if (ch === "\\" && i + 1 < to) {
-      i += 2;
-      continue;
-    }
-    if (ch === "`") {
-      const after = skipCodeSpan(text, i, to);
-      if (after !== -1) {
-        i = after;
-        continue;
-      }
-    }
-    if (ch === "[") {
-      depth += 1;
-    } else if (ch === "]") {
-      depth -= 1;
-      if (depth === 0) return i;
-    }
-    i += 1;
-  }
-  return -1;
-}
-
-/** Find matching `)` for `(` at `openPos` in a Markdown link destination. */
-function findLinkUrlEnd(text: string, openPos: number, to: number): number {
-  let depth = 1;
-  let i = openPos + 1;
-  if (i >= to) return -1;
-  if (text[i] === "<") {
-    const angleClose = text.indexOf(">", i + 1);
-    if (angleClose === -1 || angleClose + 1 >= to || text[angleClose + 1] !== ")") return -1;
-    return angleClose + 1;
-  }
-  while (i < to) {
-    const ch = text[i];
-    if (ch === "\\" && i + 1 < to) {
-      i += 2;
-      continue;
-    }
-    if (isWhitespace(ch)) return -1;
-    if (ch === "(") {
-      depth += 1;
-    } else if (ch === ")") {
-      depth -= 1;
-      if (depth === 0) return i;
-    }
-    i += 1;
-  }
-  return -1;
-}
-
-/** Find closing `~~` skipping code spans and escapes. */
-function findClosingStrike(text: string, start: number, to: number): number {
-  let i = start;
-  while (i + 1 < to) {
-    if (text[i] === "\\" && i + 1 < to) {
-      i += 2;
-      continue;
-    }
-    if (text[i] === "`") {
-      const after = skipCodeSpan(text, i, to);
-      if (after !== -1) {
-        i = after;
-        continue;
-      }
-    }
-    if (text[i] === "~" && text[i + 1] === "~" && !isWhitespace(text[i - 1])) {
-      return i;
-    }
-    i += 1;
-  }
-  return -1;
-}
-
-/** Find closing emphasis delimiter of `ch` repeated `len` times (1, 2, or 3). */
-function findClosingEmphasis(
+function pushLines(
   text: string,
-  contentStart: number,
+  from: number,
   to: number,
-  ch: "*" | "_",
-  len: 1 | 2 | 3,
-): number {
-  let i = contentStart;
-  let singleOpen = false;
-  while (i < to) {
-    if (text[i] === "\\" && i + 1 < to) {
-      i += 2;
-      continue;
-    }
-    if (text[i] === "`") {
-      const after = skipCodeSpan(text, i, to);
-      if (after !== -1) {
-        i = after;
-        continue;
-      }
-    }
-    if (text[i] !== ch) {
-      i += 1;
-      continue;
-    }
-
-    let runEnd = i;
-    while (runEnd < to && text[runEnd] === ch) runEnd += 1;
-    const runLen = runEnd - i;
-
-    const prev = text[i - 1];
-    const next = runEnd < to ? text[runEnd] : undefined;
-    const canClose = !isWhitespace(prev) && (ch === "*" || !isWordChar(next));
-
-    if (len === 1) {
-      // Single delimiter: match exact length 1, or odd length >= 3 (e.g. closing `*` inside `***`).
-      if (canClose && (runLen === 1 || runLen === 3)) return i;
-    } else if (len === 2) {
-      if (runLen === 1) {
-        // Track nested `*...*` inside `**...**` so `**foo *bar***` closes `*` first and `**` second.
-        if (!singleOpen && !isWhitespace(next)) singleOpen = true;
-        else if (singleOpen && canClose) singleOpen = false;
-      } else if (canClose && runLen >= 2) {
-        if (runLen === 3 && singleOpen) return runEnd - 2;
-        return i;
-      }
-    } else if (len === 3) {
-      if (canClose && runLen >= 3) return i;
-    }
-
-    i = runEnd;
-  }
-  return -1;
-}
-
-/** Scan inline Markdown constructs in `text.slice(from, to)`. */
-function scanInline(text: string, from: number, to: number, out: ComposerMarkdownRanges): void {
-  let i = from;
-  while (i < to) {
-    const ch = text[i];
-
-    // 1. Backslash escapes
-    if (ch === "\\" && i + 1 < to && ESCAPABLE.test(text[i + 1])) {
-      i += 2;
-      continue;
-    }
-
-    // 2. Inline code spans (highest precedence; no nested Markdown inside)
-    if (ch === "`") {
-      let tickEnd = i;
-      while (tickEnd < to && text[tickEnd] === "`") tickEnd += 1;
-      const tickLen = tickEnd - i;
-      const close = findClosingTicks(text, tickEnd, to, tickLen);
-      if (close > tickEnd) {
-        pushRange(out.syntax, i, tickEnd);
-        pushRange(out.code, tickEnd, close);
-        pushRange(out.syntax, close, close + tickLen);
-        i = close + tickLen;
-        continue;
-      }
-      i = tickEnd;
-      continue;
-    }
-
-    // 3. Links `[label](url)` and images `![alt](url)`
-    if (ch === "[" || (ch === "!" && i + 1 < to && text[i + 1] === "[")) {
-      const openBracket = ch === "!" ? i + 1 : i;
-      const closeBracket = findLinkLabelEnd(text, openBracket, to);
-      if (closeBracket > openBracket && closeBracket + 1 < to && text[closeBracket + 1] === "(") {
-        const closeParen = findLinkUrlEnd(text, closeBracket + 1, to);
-        if (closeParen > closeBracket + 2) {
-          pushRange(out.syntax, i, openBracket + 1);
-          pushRange(out.link, openBracket + 1, closeBracket);
-          scanInline(text, openBracket + 1, closeBracket, out);
-          pushRange(out.syntax, closeBracket, closeBracket + 2);
-          pushRange(out.linkUrl, closeBracket + 2, closeParen);
-          pushRange(out.syntax, closeParen, closeParen + 1);
-          i = closeParen + 1;
-          continue;
-        }
-      }
-    }
-
-    // 3b. Angle-bracket autolinks `<https://...>` / `<mailto:...>`
-    if (ch === "<") {
-      const auto = AUTOLINK.exec(text.slice(i, to));
-      if (auto) {
-        const end = i + auto[0].length;
-        pushRange(out.syntax, i, i + 1);
-        pushRange(out.link, i + 1, end - 1);
-        pushRange(out.syntax, end - 1, end);
-        i = end;
-        continue;
-      }
-    }
-
-    // 3c. Bare URLs `https://...` (trim trailing sentence punctuation & unmatched `)`)
-    if ((ch === "h" || ch === "H") && (i === from || !isWordChar(text[i - 1]))) {
-      const bare = BARE_URL.exec(text.slice(i, to));
-      if (bare) {
-        let raw = bare[0];
-        let openParens = 0;
-        for (const c of raw) if (c === "(") openParens += 1;
-        let closeParens = 0;
-        for (const c of raw) if (c === ")") closeParens += 1;
-        while (raw.length > 0) {
-          const last = raw[raw.length - 1];
-          if (last === ")" && closeParens > openParens) {
-            raw = raw.slice(0, -1);
-            closeParens -= 1;
-          } else if (/[.,;:!?'"]/.test(last)) {
-            raw = raw.slice(0, -1);
-          } else {
-            break;
-          }
-        }
-        if (raw.length > 8) {
-          pushRange(out.link, i, i + raw.length);
-          i += raw.length;
-          continue;
-        }
-      }
-    }
-
-    // 4. Strikethrough `~~text~~`
-    if (ch === "~" && i + 1 < to && text[i + 1] === "~" && i + 2 < to && !isWhitespace(text[i + 2])) {
-      const close = findClosingStrike(text, i + 2, to);
-      if (close > i + 2) {
-        pushRange(out.syntax, i, i + 2);
-        pushRange(out.strike, i + 2, close);
-        scanInline(text, i + 2, close, out);
-        pushRange(out.syntax, close, close + 2);
-        i = close + 2;
-        continue;
-      }
-    }
-
-    // 5. Emphasis: `***`, `**`, `*`, `___`, `__`, `_`
-    if (ch === "*" || ch === "_") {
-      const prev = i > from ? text[i - 1] : undefined;
-      let runEnd = i;
-      while (runEnd < to && text[runEnd] === ch) runEnd += 1;
-      const runLen = runEnd - i;
-      const canOpenBoundary = ch === "*" || !isWordChar(prev);
-
-      if (canOpenBoundary && runLen <= 3 && !isWhitespace(text[runEnd])) {
-        const len = runLen as 1 | 2 | 3;
-        const close = findClosingEmphasis(text, runEnd, to, ch, len);
-        if (close > runEnd) {
-          pushRange(out.syntax, i, runEnd);
-          if (len === 3) {
-            pushRange(out.bold, runEnd, close);
-            pushRange(out.italic, runEnd, close);
-          } else if (len === 2) {
-            pushRange(out.bold, runEnd, close);
-          } else {
-            pushRange(out.italic, runEnd, close);
-          }
-          scanInline(text, runEnd, close, out);
-          pushRange(out.syntax, close, close + len);
-          i = close + len;
-          continue;
-        }
-      }
-      i = runEnd;
-      continue;
-    }
-
-    i += 1;
-  }
-}
-
-/** Parse a line outside fenced code blocks for block markers and inline Markdown. */
-function scanLineContent(
-  text: string,
-  lineStart: number,
-  lineEnd: number,
-  out: ComposerMarkdownRanges,
+  out: TextRange[],
+  maxStripIndent = 0,
 ): void {
-  const line = text.slice(lineStart, lineEnd);
-  if (line.length === 0) return;
-
-  // Horizontal rule (`---`, `***`, `___`)
-  if (HR_LINE.test(line)) {
-    pushRange(out.hr, lineStart, lineEnd);
-    return;
-  }
-
-  // ATX heading (`# ` .. `###### `)
-  const heading = HEADING_LINE.exec(line);
-  if (heading) {
-    const [, indent, hashes, spaces, body] = heading;
-    const markStart = lineStart + indent.length;
-    const markEnd = markStart + hashes.length;
-    const contentStart = markEnd + spaces.length;
-    pushRange(out.headingMark, markStart, markEnd);
-
-    // Optional closing hashes (e.g. `## Title ##`)
-    const closingMatch = /[ \t]+(#+)[ \t]*$/.exec(body);
-    const contentEnd = closingMatch ? contentStart + closingMatch.index : lineEnd;
-    if (closingMatch) {
-      const closingHashStart = contentEnd + (closingMatch[0].length - closingMatch[1].length - (closingMatch[0].length - closingMatch[0].trimEnd().length));
-      pushRange(out.syntax, closingHashStart, closingHashStart + closingMatch[1].length);
-    }
-
-    const bucket = hashes.length === 1 ? out.h1 : hashes.length === 2 ? out.h2 : out.h3;
-    pushRange(bucket, contentStart, contentEnd);
-    scanInline(text, contentStart, contentEnd, out);
-    return;
-  }
-
-  // Blockquote (`> ...`, `> > ...`)
-  const quote = QUOTE_LINE.exec(line);
-  if (quote) {
-    const [, indent, markers] = quote;
-    const markersStart = lineStart + indent.length;
-    for (let k = 0; k < markers.length; k += 1) {
-      if (markers[k] === ">") {
-        pushRange(out.quoteMark, markersStart + k, markersStart + k + 1);
+  let cursor = from;
+  while (cursor < to) {
+    const nl = text.indexOf("\n", cursor);
+    const lineEnd = nl === -1 || nl > to ? to : nl;
+    let lineStart = cursor;
+    if (maxStripIndent > 0) {
+      let stripped = 0;
+      while (
+        stripped < maxStripIndent &&
+        lineStart < lineEnd &&
+        (text[lineStart] === " " || text[lineStart] === "\t")
+      ) {
+        lineStart += 1;
+        stripped += 1;
       }
     }
-    const contentStart = markersStart + markers.length;
-    if (contentStart < lineEnd) {
-      pushRange(out.quote, contentStart, lineEnd);
-      scanLineContent(text, contentStart, lineEnd, out);
-    }
-    return;
+    pushRange(out, lineStart, lineEnd);
+    if (nl === -1 || nl >= to) break;
+    cursor = nl + 1;
   }
-
-  // Task list item (`- [ ] `, `- [x] `, `* [X] `, `+ [ ] `, `1. [ ] `)
-  const task = TASK_LINE.exec(line);
-  if (task) {
-    const [, listPrefix, box, space = "", rest = ""] = task;
-    const boxStart = lineStart + listPrefix.length;
-    const boxEnd = boxStart + box.length;
-    const contentStart = boxEnd + space.length;
-    const done = box[1] === "x" || box[1] === "X";
-    pushRange(done ? out.taskDone : out.taskOpen, boxStart, boxEnd);
-    if (done && rest.length > 0) pushRange(out.taskDoneText, contentStart, lineEnd);
-    if (rest.length > 0) scanInline(text, contentStart, lineEnd, out);
-    return;
-  }
-
-  // Markdown table separator row (`| --- | :---: |`)
-  if (TABLE_SEP_LINE.test(line)) {
-    pushRange(out.syntax, lineStart, lineEnd);
-    return;
-  }
-
-  // Markdown table data row (`| cell | cell |`): dim unescaped `|` outside code spans
-  if (TABLE_ROW_LINE.test(line)) {
-    let cellStart = lineStart;
-    let i = lineStart;
-    while (i < lineEnd) {
-      const ch = text[i];
-      if (ch === "\\" && i + 1 < lineEnd) {
-        i += 2;
-        continue;
-      }
-      if (ch === "`") {
-        const after = skipCodeSpan(text, i, lineEnd);
-        if (after !== -1) {
-          i = after;
-          continue;
-        }
-      }
-      if (ch === "|") {
-        if (cellStart < i) scanInline(text, cellStart, i, out);
-        pushRange(out.syntax, i, i + 1);
-        cellStart = i + 1;
-      }
-      i += 1;
-    }
-    if (cellStart < lineEnd) scanInline(text, cellStart, lineEnd, out);
-    return;
-  }
-
-  // Regular line or bullet/numbered list line (skip leading list marker so `* item` isn't italic)
-  const listMatch = LIST_PREFIX.exec(line);
-  const inlineStart = listMatch ? lineStart + listMatch[0].length : lineStart;
-  scanInline(text, inlineStart, lineEnd, out);
 }
 
-/** Count how many leading whitespace chars of `line` match the opening fence's indent. */
-function stripFenceIndent(line: string, maxIndentLen: number): number {
-  let count = 0;
-  while (count < maxIndentLen && count < line.length && (line[count] === " " || line[count] === "\t")) {
-    count += 1;
-  }
-  return count;
+function leadingIndentOnLine(text: string, pos: number): number {
+  const lineStart = text.lastIndexOf("\n", pos - 1) + 1;
+  return pos - lineStart;
 }
 
 let cachedText: string | null = null;
 let cachedRanges: ComposerMarkdownRanges | null = null;
 
-/** Single-pass memoized parser returning all Markdown decoration ranges for `text`. */
+/** Single-pass memoized GFM parser returning all Markdown decoration ranges for `text`. */
 export function parseComposerMarkdown(text: string): ComposerMarkdownRanges {
   if (cachedText === text && cachedRanges) return cachedRanges;
 
   const out = createEmptyRanges();
-  let offset = 0;
-  let fenceChar: "`" | "~" | null = null;
-  let fenceLen = 0;
-  let fenceIndentLen = 0;
-
-  const lines = text.split("\n");
-  for (let idx = 0; idx < lines.length; idx += 1) {
-    const line = lines[idx];
-    const lineStart = offset;
-    const lineEnd = offset + line.length;
-    offset = lineEnd + 1;
-
-    if (fenceChar !== null) {
-      const close = FENCE_CLOSE.exec(line);
-      if (close && close[2][0] === fenceChar && close[2].length >= fenceLen) {
-        pushRange(out.fence, lineStart + close[1].length, lineEnd);
-        fenceChar = null;
-        fenceLen = 0;
-        fenceIndentLen = 0;
-      } else {
-        const stripped = stripFenceIndent(line, fenceIndentLen);
-        pushRange(out.codeBlock, lineStart + stripped, lineEnd);
-      }
-      continue;
-    }
-
-    const open = FENCE_OPEN.exec(line);
-    if (open) {
-      const indent = open[1];
-      const marker = open[2];
-      const info = open[3];
-      // Backtick fences cannot contain backticks in their info string (keeps inline ```code``` intact).
-      if (!(marker[0] === "`" && info.includes("`"))) {
-        fenceChar = marker[0] as "`" | "~";
-        fenceLen = marker.length;
-        fenceIndentLen = indent.length;
-        pushRange(out.fence, lineStart + indent.length, lineEnd);
-        continue;
-      }
-    }
-
-    scanLineContent(text, lineStart, lineEnd, out);
+  if (text.length === 0) {
+    cachedText = text;
+    cachedRanges = out;
+    return out;
   }
+
+  const tree = markdownParser.parse(text);
+  tree.iterate({
+    enter(nodeRef) {
+      const node = nodeRef.node;
+      const { name, from, to } = node;
+
+      // 1. ATX Headings (# .. ######)
+      if (name.startsWith("ATXHeading")) {
+        const level = Number.parseInt(name.slice("ATXHeading".length), 10);
+        const marks = directChildren(node, "HeaderMark");
+        if (marks.length === 0) return;
+        const openMark = marks[0];
+        const closeMark = marks.length > 1 ? marks[marks.length - 1] : null;
+        pushRange(out.headingMark, openMark.from, openMark.to);
+        if (closeMark) pushRange(out.syntax, closeMark.from, closeMark.to);
+        const content = trimSpacesRange(text, openMark.to, closeMark ? closeMark.from : to);
+        const bucket = level === 1 ? out.h1 : level === 2 ? out.h2 : out.h3;
+        pushRange(bucket, content.from, content.to);
+        return;
+      }
+
+      // 2. Setext Headings (=== / ---)
+      if (name === "SetextHeading1" || name === "SetextHeading2") {
+        const mark = directChildren(node, "HeaderMark")[0];
+        if (!mark) return;
+        pushRange(out.headingMark, mark.from, mark.to);
+        const contentEnd = text[mark.from - 1] === "\n" ? mark.from - 1 : mark.from;
+        const bucket = name === "SetextHeading1" ? out.h1 : out.h2;
+        pushLines(text, from, contentEnd, bucket);
+        return;
+      }
+
+      // 3. Fenced Code Blocks (``` / ~~~ at any nesting depth)
+      if (name === "FencedCode") {
+        const marks = directChildren(node, "CodeMark");
+        const openMark = marks[0];
+        const closeMark = marks.length > 1 ? marks[marks.length - 1] : null;
+        const info = directChildren(node, "CodeInfo")[0];
+        if (openMark) {
+          const openLineNl = text.indexOf("\n", openMark.from);
+          const openLineEnd = openLineNl === -1 || openLineNl > to ? to : openLineNl;
+          pushRange(out.fence, openMark.from, openLineEnd);
+          pushRange(out.fenceOpen, openMark.from, openLineEnd);
+          pushRange(out.syntax, openMark.from, openMark.to);
+          if (info) pushRange(out.codeInfo, info.from, info.to);
+        }
+
+        const codeTexts = directChildren(node, "CodeText");
+        const indentLen = openMark ? leadingIndentOnLine(text, openMark.from) : 0;
+        for (const codeText of codeTexts) {
+          pushLines(text, codeText.from, codeText.to, out.codeBlock, indentLen);
+        }
+
+        if (closeMark) {
+          pushRange(out.fence, closeMark.from, closeMark.to);
+          pushRange(out.fenceClose, closeMark.from, closeMark.to);
+          pushRange(out.syntax, closeMark.from, closeMark.to);
+        }
+        return false;
+      }
+
+      // 4. Indented Code Blocks (4+ spaces outside lists)
+      if (name === "CodeBlock") {
+        const codeTexts = directChildren(node, "CodeText");
+        if (codeTexts.length > 0) {
+          for (const codeText of codeTexts) pushLines(text, codeText.from, codeText.to, out.codeBlock);
+        } else {
+          pushLines(text, from, to, out.codeBlock);
+        }
+        return false;
+      }
+
+      // 5. Inline Code Spans (`code`, ``code``)
+      if (name === "InlineCode") {
+        const marks = directChildren(node, "CodeMark");
+        if (marks.length >= 2) {
+          const openMark = marks[0];
+          const closeMark = marks[marks.length - 1];
+          pushRange(out.syntax, openMark.from, openMark.to);
+          pushRange(out.code, openMark.to, closeMark.from);
+          pushRange(out.syntax, closeMark.from, closeMark.to);
+        }
+        return false;
+      }
+
+      // 6. Strong Emphasis (**bold**, __bold__)
+      if (name === "StrongEmphasis") {
+        const marks = directChildren(node, "EmphasisMark");
+        if (marks.length >= 2) {
+          const openMark = marks[0];
+          const closeMark = marks[marks.length - 1];
+          pushRange(out.syntax, openMark.from, openMark.to);
+          pushRange(out.bold, openMark.to, closeMark.from);
+          pushRange(out.syntax, closeMark.from, closeMark.to);
+        }
+        return;
+      }
+
+      // 7. Emphasis (*italic*, _italic_)
+      if (name === "Emphasis") {
+        const marks = directChildren(node, "EmphasisMark");
+        if (marks.length >= 2) {
+          const openMark = marks[0];
+          const closeMark = marks[marks.length - 1];
+          pushRange(out.syntax, openMark.from, openMark.to);
+          pushRange(out.italic, openMark.to, closeMark.from);
+          pushRange(out.syntax, closeMark.from, closeMark.to);
+        }
+        return;
+      }
+
+      // 8. Strikethrough (~~strike~~)
+      if (name === "Strikethrough") {
+        const marks = directChildren(node, "StrikethroughMark");
+        if (marks.length >= 2) {
+          const openMark = marks[0];
+          const closeMark = marks[marks.length - 1];
+          pushRange(out.syntax, openMark.from, openMark.to);
+          pushRange(out.strike, openMark.to, closeMark.from);
+          pushRange(out.syntax, closeMark.from, closeMark.to);
+        }
+        return;
+      }
+
+      // 9. Blockquotes (> ...)
+      if (name === "QuoteMark") {
+        pushRange(out.quoteMark, from, to);
+        return;
+      }
+      if (name === "Paragraph" && node.parent?.name === "Blockquote") {
+        // Strip leading `> ` on continuation lines inside multi-line quote paragraphs.
+        let cursor = from;
+        while (cursor < to) {
+          const nl = text.indexOf("\n", cursor);
+          const lineEnd = nl === -1 || nl > to ? to : nl;
+          let lineStart = cursor;
+          const q = /^[ \t]*(?:>[ \t]?)+/.exec(text.slice(lineStart, lineEnd));
+          if (q) lineStart += q[0].length;
+          pushRange(out.quote, lineStart, lineEnd);
+          if (nl === -1 || nl >= to) break;
+          cursor = nl + 1;
+        }
+        return;
+      }
+
+      // 10. Horizontal Rules (---, ***, ___)
+      if (name === "HorizontalRule") {
+        pushRange(out.hr, from, to);
+        return false;
+      }
+
+      // 11. GFM Task List Items ([ ] / [x] / [X])
+      if (name === "Task") {
+        const marker = directChildren(node, "TaskMarker")[0];
+        if (!marker) return;
+        const raw = text.slice(marker.from, marker.to);
+        const done = raw.length >= 2 && (raw[1] === "x" || raw[1] === "X");
+        pushRange(done ? out.taskDone : out.taskOpen, marker.from, marker.to);
+        if (done) {
+          let restStart = marker.to;
+          while (restStart < to && (text[restStart] === " " || text[restStart] === "\t")) restStart += 1;
+          const nl = text.indexOf("\n", restStart);
+          const lineEnd = nl === -1 || nl > to ? to : nl;
+          pushRange(out.taskDoneText, restStart, lineEnd);
+        }
+        return;
+      }
+
+      // 12. GFM Tables
+      if (name === "TableHeader") {
+        pushRange(out.tableHeader, from, to);
+        return;
+      }
+      if (name === "TableRow") {
+        if (directChildren(node, "TableDelimiter").length > 0) {
+          pushRange(out.tableRow, from, to);
+        }
+        return;
+      }
+      if (name === "TableDelimiter") {
+        if (node.parent?.name === "Table") {
+          pushRange(out.tableDelim, from, to);
+        }
+        pushRange(out.syntax, from, to);
+        return false;
+      }
+
+      // 13. Links `[label](url)` / `[label][ref]` and Images `![alt](url)`
+      if (name === "Link" || name === "Image") {
+        const marks = directChildren(node, "LinkMark");
+        for (const mark of marks) pushRange(out.syntax, mark.from, mark.to);
+        if (marks.length >= 2) {
+          pushRange(out.link, marks[0].to, marks[1].from);
+        }
+        for (const url of directChildren(node, "URL")) pushRange(out.linkUrl, url.from, url.to);
+        for (const title of directChildren(node, "LinkTitle")) pushRange(out.linkUrl, title.from, title.to);
+        for (const label of directChildren(node, "LinkLabel")) pushRange(out.linkUrl, label.from, label.to);
+        return;
+      }
+
+      // 14. Link References `[id]: https://... "Title"`
+      if (name === "LinkReference") {
+        for (const mark of directChildren(node, "LinkMark")) pushRange(out.syntax, mark.from, mark.to);
+        for (const label of directChildren(node, "LinkLabel")) pushRange(out.link, label.from, label.to);
+        for (const url of directChildren(node, "URL")) pushRange(out.linkUrl, url.from, url.to);
+        for (const title of directChildren(node, "LinkTitle")) pushRange(out.linkUrl, title.from, title.to);
+        return false;
+      }
+
+      // 15. Angle-bracket Autolinks `<https://...>`
+      if (name === "Autolink") {
+        for (const mark of directChildren(node, "LinkMark")) pushRange(out.syntax, mark.from, mark.to);
+        for (const url of directChildren(node, "URL")) pushRange(out.link, url.from, url.to);
+        return false;
+      }
+
+      // 16. Bare GFM URLs (`https://...`)
+      if (name === "URL") {
+        const parentName = node.parent?.name;
+        if (
+          parentName !== "Link" &&
+          parentName !== "Image" &&
+          parentName !== "Autolink" &&
+          parentName !== "LinkReference"
+        ) {
+          pushRange(out.link, from, to);
+        }
+        return false;
+      }
+
+      // 17. Backslash Escapes (`\*`, `\` `) — dim only the backslash
+      if (name === "Escape") {
+        pushRange(out.syntax, from, from + 1);
+        return false;
+      }
+    },
+  });
 
   cachedText = text;
   cachedRanges = out;

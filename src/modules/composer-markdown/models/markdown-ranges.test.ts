@@ -73,7 +73,8 @@ test("parses bold, italic, bold+italic, nested emphasis, strikethrough, and igno
 
   const parsed = parseComposerMarkdown(sample);
   assert.deepEqual(sliceAll(sample, parsed.bold), ["bold", "double", "both", "foo *bar*", "bold bullet"]);
-  assert.deepEqual(sliceAll(sample, parsed.italic), ["italic", "under", "both", "bar", "italic"]);
+  // CommonMark parses `***both***` as Emphasis wrapping StrongEmphasis (`**both**`).
+  assert.deepEqual(sliceAll(sample, parsed.italic), ["italic", "under", "**both**", "bar", "italic"]);
   assert.deepEqual(sliceAll(sample, parsed.strike), ["deleted"]);
 });
 
@@ -128,6 +129,9 @@ test("parses indented fenced code blocks inside list items, indented quotes, tab
 
   const parsed = parseComposerMarkdown(sample);
   assert.deepEqual(sliceAll(sample, parsed.fence), ["```bash", "```"]);
+  assert.deepEqual(sliceAll(sample, parsed.fenceOpen), ["```bash"]);
+  assert.deepEqual(sliceAll(sample, parsed.fenceClose), ["```"]);
+  assert.deepEqual(sliceAll(sample, parsed.codeInfo), ["bash"]);
   assert.deepEqual(sliceAll(sample, parsed.codeBlock), [
     'bb provider list --environment "$BB_ENVIRONMENT_ID" --json',
     'bb provider models <provider-id> --environment "$BB_ENVIRONMENT_ID" --json',
@@ -137,6 +141,9 @@ test("parses indented fenced code blocks inside list items, indented quotes, tab
   assert.deepEqual(sliceAll(sample, parsed.taskOpen), ["[ ]"]);
   assert.deepEqual(sliceAll(sample, parsed.taskDone), ["[x]"]);
   assert.deepEqual(sliceAll(sample, parsed.taskDoneText), ["Нумерованная задача"]);
+  assert.deepEqual(sliceAll(sample, parsed.tableHeader), ["| Колонка | Значение |"]);
+  assert.deepEqual(sliceAll(sample, parsed.tableDelim), ["| --- | :---: |"]);
+  assert.deepEqual(sliceAll(sample, parsed.tableRow), ["| **Имя** | `Astra` |"]);
   assert.deepEqual(sliceAll(sample, parsed.bold), ["жирным", "Имя"]);
   assert.deepEqual(sliceAll(sample, parsed.code), ["Astra", "Sonnet 5.6", "Astra"]);
   assert.deepEqual(sliceAll(sample, parsed.link), ["https://example.com/a", "https://example.com/b_(1)"]);

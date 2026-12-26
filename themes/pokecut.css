@@ -2678,23 +2678,27 @@ ul)>li+li:before {
 }
 
 /* ── Live Markdown in composer & user bubbles (composerMarkdown) ──────────────
-   Non-mutating richText decorations over BB's ProseMirror draft. Order matters:
-   block/quote rules first, inline emphasis next, code & links after, and
-   `.pk-md-syntax` last so delimiters stay subtle even inside bold/headings. */
+   Non-mutating richText decorations driven by @lezer/markdown (GFM). Order
+   matters: block/quote/table rules first, inline emphasis next, code & links
+   after, and `.pk-md-syntax` last so delimiters stay subtle inside bold/code. */
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-heading-mark:first-child):not(:has(br)) {
+  margin-top: 6px;
+  margin-bottom: 2px;
+}
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-heading-mark {
-  color: color-mix(in oklab, var(--primary) 55%, transparent);
+  color: color-mix(in oklab, var(--primary) 52%, transparent);
   font-weight: 600;
   font-size: 0.85em;
   caret-color: var(--foreground);
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-h1 {
-  font-size: 1.22em;
+  font-size: 1.24em;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--pk-ink);
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-h2 {
-  font-size: 1.12em;
+  font-size: 1.13em;
   font-weight: 680;
   letter-spacing: -0.01em;
   color: var(--pk-ink);
@@ -2703,6 +2707,12 @@ ul)>li+li:before {
   font-size: 1.04em;
   font-weight: 650;
   color: var(--pk-ink);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-quote-mark:first-child):not(:has(br)) {
+  background-color: color-mix(in oklab, var(--primary) 5%, transparent);
+  border-left: 2.5px solid color-mix(in oklab, var(--primary) 65%, transparent);
+  padding: 2px 10px;
+  margin: 0;
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-quote-mark {
   position: relative;
@@ -2722,6 +2732,12 @@ ul)>li+li:before {
   border-radius: 2px;
   background-color: color-mix(in oklab, var(--primary) 72%, transparent);
   pointer-events: none;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-quote-mark:first-child):not(:has(br)) > .pk-md-quote-mark:first-child::before {
+  display: none;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-quote-mark:first-child):not(:has(br)) > .pk-md-quote-mark:first-child {
+  width: 0.2em;
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-quote {
   color: var(--pk-ink-2);
@@ -2751,10 +2767,18 @@ ul)>li+li:before {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+/* Seamless fenced code card: opening fence header + unbroken middle body + closing cap. */
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-fence {
   font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
   font-size: 11.5px;
-  color: color-mix(in oklab, var(--primary) 68%, var(--pk-ink-3));
+  color: color-mix(in oklab, var(--primary) 62%, var(--pk-ink-3));
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-code-info {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--primary);
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-code-block {
   font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
@@ -2767,16 +2791,86 @@ ul)>li+li:before {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-fence-open:first-child):not(:has(br)) {
+  background-color: color-mix(in oklab, var(--pk-inset) 86%, var(--pk-line));
+  border: 1px solid var(--pk-line);
+  border-left: 2.5px solid color-mix(in oklab, var(--primary) 55%, var(--pk-line));
+  border-bottom: 1px solid color-mix(in oklab, var(--pk-line) 70%, transparent);
+  border-radius: 10px 10px 0 0;
+  margin: 6px 0 0;
+  padding: 4px 12px;
+  line-height: 1.35;
+}
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-code-block:first-child):not(:has(br)) {
   background-color: var(--pk-inset);
-  border-left: 2px solid color-mix(in oklab, var(--primary) 42%, var(--pk-line));
-  padding-inline: 8px;
-  border-radius: 3px;
+  border-left: 2.5px solid color-mix(in oklab, var(--primary) 55%, var(--pk-line));
+  border-right: 1px solid var(--pk-line);
+  border-radius: 0;
+  margin: 0;
+  padding: 1px 12px;
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-fence-open:first-child):not(:has(br)) + p:has(> .pk-md-code-block:first-child):not(:has(br)) {
+  padding-top: 6px;
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-code-block:first-child):not(:has(br)) .pk-md-code-block {
   background-color: transparent;
   box-shadow: none;
+  border-radius: 0;
   padding: 0;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-fence-close:first-child):not(:has(br)) {
+  background-color: var(--pk-inset);
+  border: 1px solid var(--pk-line);
+  border-left: 2.5px solid color-mix(in oklab, var(--primary) 55%, var(--pk-line));
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  margin: 0 0 6px;
+  padding: 2px 12px 5px;
+  line-height: 1.25;
+}
+/* Seamless GFM tables */
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-table-header {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pk-ink);
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-table-delim {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-table-row {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-table-header:first-child):not(:has(br)) {
+  background-color: color-mix(in oklab, var(--pk-inset) 88%, var(--pk-line));
+  border: 1px solid var(--pk-line);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  margin: 6px 0 0;
+  padding: 4px 10px;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-table-delim:first-child):not(:has(br)) {
+  background-color: var(--pk-inset);
+  border-left: 1px solid var(--pk-line);
+  border-right: 1px solid var(--pk-line);
+  border-bottom: 1px solid var(--pk-line);
+  margin: 0;
+  padding: 0 10px 2px;
+  line-height: 1.2;
+}
+:root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] p:has(> .pk-md-table-row:first-child):not(:has(br)) {
+  background-color: color-mix(in oklab, var(--pk-inset) 42%, transparent);
+  border-left: 1px solid var(--pk-line);
+  border-right: 1px solid var(--pk-line);
+  border-bottom: 1px solid color-mix(in oklab, var(--pk-line) 55%, transparent);
+  margin: 0;
+  padding: 2px 10px;
 }
 :root:not([data-pk-off~="composer-md"]) [data-app-composer] .ProseMirror[contenteditable] .pk-md-link {
   color: var(--primary);
