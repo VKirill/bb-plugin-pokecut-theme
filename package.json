@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-pokecut-theme",
-  "version": "0.5.63",
+  "version": "0.5.64",
   "type": "module",
   "description": "Light and dark Pokecut themes for BB with a restyled composer, messages, loaders, and approval cards. Chat settings include a toggle for the Open folder button.",
   "engines": {
